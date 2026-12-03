@@ -238,4 +238,11 @@ def revoke_session_by_secret(secret: str, db: Session = Depends(get_db)):
 def _revoke_html(message: str, success: bool) -> str:
     color = "#16a34a" if success else "#dc2626"
     icon = "✓" if success else "✗"
-    return f
+    return f"""<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Session</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:48px">
+<div style="font-size:48px;color:{color}">{icon}</div>
+<p style="font-size:18px">{message}</p>
+</body>
+</html>"""
