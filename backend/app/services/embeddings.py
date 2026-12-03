@@ -1,6 +1,3 @@
-"""Embedding service using Gemini text-embedding-004.
-Falls back to a simple TF-IDF-style keyword search if no API key is configured."""
-
 import numpy as np
 from ..config import settings
 
@@ -14,7 +11,7 @@ def _get_client():
     return _gemini_client
 
 def embed_texts(texts: list[str]) -> list[list[float]] | None:
-    """Embed a list of texts. Returns None if Gemini not configured."""
+    
     client = _get_client()
     if not client:
         return None
@@ -29,7 +26,7 @@ def embed_texts(texts: list[str]) -> list[list[float]] | None:
         return None
 
 def embed_query(text: str) -> list[float] | None:
-    """Embed a single query string."""
+    
     result = embed_texts([text])
     return result[0] if result else None
 
@@ -45,10 +42,7 @@ def find_relevant_chunks(
     embeddings: list[list[float]] | None,
     top_k: int = 4,
 ) -> list[str]:
-    """Return the top-k most relevant chunks for a query.
-
-    If embeddings are available, uses cosine similarity.
-    Otherwise falls back to keyword overlap scoring."""
+    
     if not chunks:
         return []
 

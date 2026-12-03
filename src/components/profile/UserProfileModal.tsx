@@ -61,7 +61,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     if (!isOpen) return;
     const token = getToken();
     if (!token) return;
-    const API_BASE = import.meta.env.VITE_API_URL ?? 'http:
+    const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8001';
     fetch(`${API_BASE}/users/me/sessions`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -153,12 +153,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       />
 
       <div className="relative bg-white border border-neutral-200 rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 z-10 animate-in zoom-in-95 duration-200">
-
-        {/* Header */}
         <div className="flex items-start justify-between pb-5 border-b border-neutral-200">
           <div className="flex items-center gap-3.5">
-
-            {/* Avatar */}
             <div className="relative group">
               <div className="w-14 h-14 rounded-full overflow-hidden bg-neutral-900 text-white font-bold text-sm flex items-center justify-center shadow-xs ring-2 ring-neutral-200">
                 {profile.avatarDataUrl ? (
@@ -167,7 +163,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <span className="text-lg">{initials}</span>
                 )}
               </div>
-              {/* Upload overlay */}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -276,8 +271,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
           )}
         </div>
-
-        {/* Form */}
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-neutral-700 mb-1.5 uppercase tracking-wider">
@@ -366,5 +359,4 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     </div>
   );
 };
-
 

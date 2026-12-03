@@ -238,18 +238,4 @@ def revoke_session_by_secret(secret: str, db: Session = Depends(get_db)):
 def _revoke_html(message: str, success: bool) -> str:
     color = "#16a34a" if success else "#dc2626"
     icon = "✓" if success else "✗"
-    return f"""<!DOCTYPE html>
-<html><head><title>NoteTube — Session Revoked</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{{font-family:Arial,sans-serif;background:#f9fafb;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
-.card{{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:40px 32px;max-width:420px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.1)}}
-.icon{{font-size:48px;color:{color};margin-bottom:16px}}
-h2{{color:#111;margin:0 0 8px;font-size:22px}}
-p{{color:#6b7280;font-size:14px;margin:0 0 24px}}
-a{{display:inline-block;background:#111;color:#fff;padding:10px 24px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600}}</style>
-</head><body><div class="card">
-<div class="icon">{icon}</div>
-<h2>NoteTube Security</h2>
-<p>{message}</p>
-<a href="{settings.FRONTEND_URL}">Back to NoteTube</a>
-</div></body></html>"""
+    return f

@@ -1,10 +1,7 @@
-"""Reverse geocoding using OpenStreetMap Nominatim — no API key needed."""
-
 import httpx
 
 async def reverse_geocode(latitude: float, longitude: float) -> str:
-    """Return a human-readable location string like 'New Delhi, India'.
-    Falls back to coordinate string if the request fails."""
+    
     try:
         async with httpx.AsyncClient(timeout=5) as client:
             res = await client.get(

@@ -17,7 +17,7 @@ def format_ts(seconds: float) -> str:
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m:02d}:{sec:02d}"
 
 def _fetch_segments(video_id: str):
-    """Fetch raw transcript segments. Raises TranscriptError on failure."""
+    
     try:
         fetched = YouTubeTranscriptApi().fetch(video_id, languages=["en", "hi"])
         return list(fetched)
@@ -31,9 +31,7 @@ def _fetch_segments(video_id: str):
         raise TranscriptError(502, f"Could not fetch transcript: {e}")
 
 def get_video_info(video_id: str) -> dict:
-    """Return basic video metadata without building the full transcript text.
-    Returns: { duration_seconds: int }
-    """
+    
     segments = _fetch_segments(video_id)
     if not segments:
         return {"duration_seconds": 0}
@@ -45,12 +43,7 @@ def get_transcript(
     start_seconds: int | None = None,
     end_seconds: int | None = None,
 ) -> tuple[str, int]:
-    """Return (transcript text, clip duration in seconds).
-
-    If start_seconds / end_seconds are provided, only segments within
-    that window are included.  The clip duration is end - start
-    (or the full video duration if no range is given).
-    """
+    
     segments = _fetch_segments(video_id)
 
     full_duration = 0

@@ -19,7 +19,7 @@ import { SAMPLE_NOTES, type SampleVideoItem } from '../data/sampleNotes';
 import type { NoteSynthesisStyle, LecturePlatform } from '../types/notes';
 import { TimeRangePicker } from './TimeRangePicker';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http:
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8001';
 const LONG_VIDEO_THRESHOLD = 3 * 3600; 
 
 interface HeroInputProps {

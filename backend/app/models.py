@@ -7,8 +7,7 @@ from .database import Base
 from sqlalchemy.dialects.postgresql import JSONB
 
 class PendingSignup(Base):
-  """Holds signup data until the user verifies their email OTP.
-  Row is deleted and copied to users on successful verification."""
+  
   __tablename__ = "pending_signups"
 
   id = Column(Integer, primary_key = True, nullable = False)

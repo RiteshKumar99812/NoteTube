@@ -63,7 +63,7 @@ def video_info(video_id: str):
                                                                              
 
 def _get_optional_user_id(token: Optional[str], db: Session) -> Optional[int]:
-    """Extract user_id from JWT if token is present and valid. Returns None otherwise."""
+    
     if not token:
         return None
     try:
@@ -157,7 +157,7 @@ def generate_notes_stream(
     db: Session = Depends(get_db),
     token: Optional[str] = Depends(oauth2_scheme_optional),
 ):
-    """SSE endpoint that emits real progress events while generating notes."""
+    
     if not VIDEO_ID_RE.match(req.video_id):
         raise HTTPException(status_code=400, detail="That is not a valid YouTube video ID.")
 
