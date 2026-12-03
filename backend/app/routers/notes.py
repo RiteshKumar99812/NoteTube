@@ -39,12 +39,9 @@ router = APIRouter(prefix="/api", tags=["Notes"])
 
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
-                                                                   
-LONG_VIDEO_THRESHOLD_SECONDS = 3 * 3600           
+LONG_VIDEO_THRESHOLD_SECONDS = 3 * 3600  
 
-                                                                             
-                                                                                   
-                                                                             
+
 
 @router.get("/video-info/{video_id}")
 def video_info(video_id: str):
@@ -58,12 +55,10 @@ def video_info(video_id: str):
     except TranscriptError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-                                                                             
-                                                              
-                                                                             
+
 
 def _get_optional_user_id(token: Optional[str], db: Session) -> Optional[int]:
-    
+    """Extract user_id from JWT if token is present and valid. Returns None otherwise."""
     if not token:
         return None
     try:
@@ -74,11 +69,12 @@ def _get_optional_user_id(token: Optional[str], db: Session) -> Optional[int]:
             return None
         session = db.query(models.UserSession).filter(
             models.UserSession.token_id == token_id,
-            models.UserSession.revoked == False,        
+            models.UserSession.revoked == False,  # noqa
         ).first()
         return int(user_id) if session else None
     except JWTError:
         return None
+
 
 @router.post("/generate-notes", response_model=schemas.VideoNotes)
 @limiter.limit("10/hour")
@@ -100,7 +96,7 @@ def generate_notes(
         .first()
     )
     if cached:
-                                           
+        # Attach user_id if not already set
         if cached.user_id is None and user_id:
             cached.user_id = user_id
             db.commit()
@@ -142,12 +138,10 @@ def generate_notes(
 
     return notes
 
-                                                                             
-                                           
-                                                                             
 
 def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
 
 @router.post("/generate-notes/stream")
 @limiter.limit("10/hour")
@@ -157,14 +151,13 @@ def generate_notes_stream(
     db: Session = Depends(get_db),
     token: Optional[str] = Depends(oauth2_scheme_optional),
 ):
-    
+    """SSE endpoint that emits real progress events while generating notes."""
     if not VIDEO_ID_RE.match(req.video_id):
         raise HTTPException(status_code=400, detail="That is not a valid YouTube video ID.")
 
     user_id = _get_optional_user_id(token, db)
 
     def stream():
-                           
         cached = (
             db.query(models.Note)
             .join(models.Video, models.Note.video_id == models.Video.id)
@@ -179,7 +172,6 @@ def generate_notes_stream(
             yield _sse("done", {"notes": cached.content})
             return
 
-                                    
         yield _sse("progress", {"stage": "transcript", "message": "Fetching video transcript", "percent": 10})
         try:
             transcript, duration_seconds = get_transcript(
@@ -205,7 +197,7 @@ def generate_notes_stream(
         else:
             yield _sse("progress", {"stage": "chunks", "message": "Analysing transcript", "percent": 20})
 
-                                                   
+      
         if is_long:
             segment_summaries = [None] * total_chunks
             completed = [0]
@@ -229,7 +221,7 @@ def generate_notes_stream(
                         "total_chunks": total_chunks,
                     })
 
-                              
+           
             yield _sse("progress", {"stage": "reduce", "message": "Merging all segments into final notes", "percent": 75})
             try:
                 notes = reduce_notes(segment_summaries)
@@ -237,7 +229,6 @@ def generate_notes_stream(
                 yield _sse("error", {"message": e.message})
                 return
         else:
-                                       
             yield _sse("progress", {"stage": "generate", "message": "Generating study notes", "percent": 40})
             try:
                 notes = _generate_single(transcript)
@@ -247,11 +238,10 @@ def generate_notes_stream(
 
         notes.duration_seconds = duration_seconds
 
-                              
         yield _sse("progress", {"stage": "embeddings", "message": "Indexing transcript for chat", "percent": 85})
         embeddings = embed_texts(chunks)
 
-                        
+     
         yield _sse("progress", {"stage": "saving", "message": "Saving notes", "percent": 93})
         try:
             video = models.Video(youtube_id=req.video_id, title=notes.title)
@@ -276,6 +266,7 @@ class ChatRequest(BaseModel):
     question: str
     history: list[dict] = []
 
+
 @router.post("/chat/{video_id}")
 @limiter.limit("30/minute")
 def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depends(get_db)):
@@ -295,8 +286,7 @@ def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depend
     embeddings: list[list[float]] | None = note.chunk_embeddings
 
     if not chunks:
-                                                                             
-                                                 
+ 
         chunks = []
 
     relevant = find_relevant_chunks(req.question, chunks, embeddings, top_k=4)
@@ -306,20 +296,20 @@ def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depend
 
     def stream():
         for token in answer_question_streamed(req.question, relevant, notes_summary):
-                        
+          
             yield f"data: {json.dumps({'token': token})}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
 
-                                                                             
-                                 
-                                                                             
+
+
 
 class RestyleRequest(BaseModel):
     video_id: str
-    template: str                                                                                 
+    template: str        
     custom_instruction: str = ""
+
 
 @router.post("/restyle", response_model=schemas.VideoNotes)
 def restyle(req: RestyleRequest, db: Session = Depends(get_db)):
@@ -342,3 +332,25 @@ def restyle(req: RestyleRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
     return restyled
+    try:
+        current_notes = schemas.VideoNotes.model_validate(note.content)
+        restyled = restyle_notes(current_notes, req.template, req.custom_instruction)
+    except LLMError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+
+    return restyled
+
+
+@router.get("/notes/{video_id}", response_model=schemas.VideoNotes)
+def get_public_note(video_id: str, db: Session = Depends(get_db)):
+    if not VIDEO_ID_RE.match(video_id):
+        raise HTTPException(status_code=400, detail="Invalid video ID.")
+    note = (
+        db.query(models.Note)
+        .join(models.Video, models.Note.video_id == models.Video.id)
+        .filter(models.Video.youtube_id == video_id)
+        .first()
+    )
+    if not note:
+        raise HTTPException(status_code=404, detail="Notes not found for this video.")
+    return note.content

@@ -8,6 +8,7 @@ import {
   FileDown,
   Printer,
   AlertCircle,
+  Share2,
 } from 'lucide-react';
 import type { VideoNotes } from '../../types/notes';
 import { formatNotesToMarkdown, downloadMarkdownFile } from '../../utils/markdown';
@@ -28,6 +29,16 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
   const [copied, setCopied] = useState(false);
   const [pdfGenerating, setPdfGenerating] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleShareLink = async () => {
+    const url = `${window.location.origin}/notes/${videoId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {}
+  };
 
   const handleCopyMarkdown = async () => {
     try {
@@ -131,6 +142,15 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
         >
           <Printer className="w-3.5 h-3.5 text-amber-100" />
           <span>Print</span>
+        </button>
+
+        <button
+          onClick={handleShareLink}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-bold text-neutral-800 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 border border-neutral-300 rounded-full transition-all duration-200 cursor-pointer btn-spring"
+          title="Copy shareable link"
+        >
+          {linkCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+          <span className="hidden sm:inline">{linkCopied ? 'Copied!' : 'Share'}</span>
         </button>
 
         <button

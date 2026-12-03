@@ -14,6 +14,7 @@ import type { VideoNotes, SavedNoteRecord, LecturePlatform, NoteSynthesisStyle }
 import { extractYouTubeVideoId, getYouTubeWatchUrl, extractLectureSource } from './utils/youtube';
 import {
   generateMockNotes,
+  fetchMyNotes,
 } from './services/api';
 import {
   getSavedNotes,
@@ -219,19 +220,34 @@ export function App() {
   const handleLogin = (name: string, email: string, phone?: string) => {
     const newUser = { name, email, phone };
     setUser(newUser);
-    
-    
     getLocation().then((loc) => {
       if (loc.ok) {
         setUser((u) => (u ? { ...u, latitude: loc.latitude, longitude: loc.longitude } : u));
       }
+    });
+    fetchMyNotes().then((serverNotes) => {
+      const local = getSavedNotes(email);
+      const serverIds = new Set(serverNotes.map((n) => n.video_id));
+      const localOnly = local.filter((n) => !serverIds.has(n.videoId));
+      const serverAsRecords: SavedNoteRecord[] = serverNotes.map((n) => ({
+        id: `server-${n.note_id}`,
+        videoId: n.video_id,
+        videoUrl: `https://www.youtube.com/watch?v=${n.video_id}`,
+        platform: 'youtube',
+        noteStyle: 'full',
+        savedAt: n.created_at || new Date().toISOString(),
+        notes: { title: n.title, tldr: '', key_concepts: [], glossary: [], revision_questions: [], duration_seconds: n.duration_seconds },
+        durationSeconds: n.duration_seconds,
+      }));
+      setSavedNotes([...serverAsRecords, ...localOnly]);
+    }).catch(() => {
+      setSavedNotes(getSavedNotes(email));
     });
     setActiveNotes(null);
     setActiveVideoId(null);
     setUrlInput('');
     try {
       sessionStorage.setItem('notetube_user', JSON.stringify(newUser));
-      
     } catch {}
   };
 
