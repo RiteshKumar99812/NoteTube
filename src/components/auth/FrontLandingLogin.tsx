@@ -34,8 +34,6 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [displayText, setDisplayText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
-
-  // Clear any stale auth state on mount
   useEffect(() => {
     clearToken();
     try {
@@ -67,7 +65,6 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
   }, [displayText, isDeleting, phraseIndex]);
 
   const triggerTransitionLogin = (targetName: string, targetEmail: string, targetPhone?: string) => {
-    // Login already succeeded at this point — go straight in, no fake delay
     onLogin(targetName, targetEmail, targetPhone);
   };
 
@@ -402,3 +399,5 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
     </div>
   );
 };
+
+

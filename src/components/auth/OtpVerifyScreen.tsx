@@ -24,12 +24,8 @@ export const OtpVerifyScreen: React.FC<OtpVerifyScreenProps> = ({
   const [resendCooldown, setResendCooldown] = useState(60);
   const [resending, setResending] = useState(false);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
-
-  // Password needed to auto-login after verify
   const [password, setPassword] = useState('');
   const [needPassword, setNeedPassword] = useState(false);
-
-  // Countdown timer for resend
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const id = setInterval(() => setResendCooldown((c) => c - 1), 1000);
@@ -231,3 +227,5 @@ export const OtpVerifyScreen: React.FC<OtpVerifyScreenProps> = ({
     </div>
   );
 };
+
+

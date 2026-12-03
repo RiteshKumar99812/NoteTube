@@ -52,8 +52,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     () => savedNotes.reduce((sum, r) => sum + (r.notes.revision_questions?.length || 0), 0),
     [savedNotes]
   );
-
-  // Device information
   const [deviceName] = useState(() => getDeviceName());
   const [sessions, setSessions] = useState<
     { id: number; device_name: string | null; created_at: string | null; is_current: boolean; revoked: boolean }[]
@@ -63,7 +61,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     if (!isOpen) return;
     const token = getToken();
     if (!token) return;
-    const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8001';
+    const API_BASE = import.meta.env.VITE_API_URL ?? 'http:
     fetch(`${API_BASE}/users/me/sessions`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -368,3 +366,5 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     </div>
   );
 };
+
+

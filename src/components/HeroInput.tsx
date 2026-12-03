@@ -19,7 +19,7 @@ import { SAMPLE_NOTES, type SampleVideoItem } from '../data/sampleNotes';
 import type { NoteSynthesisStyle, LecturePlatform } from '../types/notes';
 import { TimeRangePicker } from './TimeRangePicker';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http:
 const LONG_VIDEO_THRESHOLD = 3 * 3600; 
 
 interface HeroInputProps {
@@ -109,8 +109,6 @@ export const HeroInput: React.FC<HeroInputProps> = ({
     e.preventDefault();
     const source = parsedSource || extractLectureSource(urlInput);
     if (!source || isLoading) return;
-
-    // If YouTube video is long and picker not yet shown, show it first
     if (
       source.platform === 'youtube' &&
       videoDuration !== null &&
@@ -424,3 +422,5 @@ export const HeroInput: React.FC<HeroInputProps> = ({
     </section>
   );
 };
+
+
