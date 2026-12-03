@@ -1,68 +1,52 @@
 import type { SavedNoteRecord } from '../types/notes';
 
-const STORAGE_KEY = 'notetube_saved_notes_v1';
-const DEMO_VIDEO_IDS = new Set(['zjkBMFhNj_g', 'r72Bi4nS238', 'jBzwzrD442A', '_uQrJ0TkZlc']);
+const STORAGE_KEY_PREFIX = 'notetube_notes_v1_';
 
-export function getSavedNotes(): SavedNoteRecord[] {
+// Returns the storage key scoped to this user's email.
+// Falls back to a guest key so unauthenticated sessions don't share data either.
+function storageKey(userEmail?: string | null): string {
+  if (!userEmail) return `${STORAGE_KEY_PREFIX}guest`;
+  return `${STORAGE_KEY_PREFIX}${userEmail.toLowerCase().trim()}`;
+}
+
+export function getSavedNotes(userEmail?: string | null): SavedNoteRecord[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
-    }
+    const raw = localStorage.getItem(storageKey(userEmail));
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    const cleaned = parsed.filter(
-      (item: SavedNoteRecord) =>
-        item &&
-        item.id &&
-        !item.id.startsWith('seed-') &&
-        !item.id.startsWith('sample-') &&
-        !DEMO_VIDEO_IDS.has(item.videoId)
-    );
-    if (cleaned.length !== parsed.length) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-    }
-    return cleaned;
-  } catch (err) {
-    console.error('Failed to read notes from localStorage', err);
+    if (!Array.isArray(parsed)) return [];
+    return parsed;
+  } catch {
     return [];
   }
 }
 
-export function saveNoteRecord(record: SavedNoteRecord): SavedNoteRecord[] {
+export function saveNoteRecord(record: SavedNoteRecord, userEmail?: string | null): SavedNoteRecord[] {
   try {
-    if (DEMO_VIDEO_IDS.has(record.videoId)) {
-      return getSavedNotes();
-    }
-    const existing = getSavedNotes();
+    const existing = getSavedNotes(userEmail);
+    // Replace if same video already saved by this user
     const filtered = existing.filter((item) => item.videoId !== record.videoId);
     const updated = [record, ...filtered];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(storageKey(userEmail), JSON.stringify(updated));
     return updated;
-  } catch (err) {
-    console.error('Failed to save note to localStorage', err);
-    return getSavedNotes();
+  } catch {
+    return getSavedNotes(userEmail);
   }
 }
 
-export function deleteSavedNoteRecord(id: string): SavedNoteRecord[] {
+export function deleteSavedNoteRecord(id: string, userEmail?: string | null): SavedNoteRecord[] {
   try {
-    const existing = getSavedNotes();
+    const existing = getSavedNotes(userEmail);
     const updated = existing.filter((item) => item.id !== id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    localStorage.setItem(storageKey(userEmail), JSON.stringify(updated));
     return updated;
-  } catch (err) {
-    console.error('Failed to delete note from localStorage', err);
-    return getSavedNotes();
+  } catch {
+    return getSavedNotes(userEmail);
   }
 }
 
-export function clearAllSavedNotes(): void {
+export function clearAllSavedNotes(userEmail?: string | null): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (err) {
-    console.error('Failed to clear notes from localStorage', err);
-  }
+    localStorage.removeItem(storageKey(userEmail));
+  } catch {}
 }

@@ -92,4 +92,4 @@ I wanted it to look like a reading tool and not a flashy AI demo. White and off-
 
 ## Notes
 
-If something breaks or you have an idea, open an issue. I haven't added a license yet.
+If something breaks or you have an idea, open an issue. I haven't added a license yet.![alt text](image.png)

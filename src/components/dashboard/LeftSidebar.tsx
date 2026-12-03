@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Compass,
   Bookmark,
@@ -15,6 +15,7 @@ import {
   LogIn,
 } from 'lucide-react';
 import type { SavedNoteRecord } from '../../types/notes';
+import { getProfile } from '../../services/profile';
 
 interface LeftSidebarProps {
   activeTab: 'workspace' | 'library' | 'quiz' | 'timestamps';
@@ -53,6 +54,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 }) => {
   const [isDepthOpen, setIsDepthOpen] = useState(true);
   const [isRecentOpen, setIsRecentOpen] = useState(true);
+
+  // Load avatar from profile storage so the sidebar reflects any photo the user set
+  const avatarDataUrl = currentUser ? getProfile(currentUser.email).avatarDataUrl : null;
 
   const fontClass = tabFont === 'cursive' ? 'tab-font-cursive' : 'tab-font-normal';
 
@@ -301,8 +305,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 className="w-full flex items-center justify-between p-2.5 rounded-2xl hover:bg-neutral-100 transition-all duration-200 cursor-pointer text-left group card-interactive border border-neutral-200"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-neutral-900 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                    {currentUser.name ? currentUser.name.slice(0, 2).toUpperCase() : 'AC'}
+                  <div className="w-8 h-8 rounded-full overflow-hidden bg-neutral-900 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs ring-1 ring-neutral-200">
+                    {avatarDataUrl ? (
+                      <img src={avatarDataUrl} alt="avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{currentUser.name ? currentUser.name.slice(0, 2).toUpperCase() : 'U'}</span>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <span className={`text-sm font-bold text-neutral-900 truncate block ${fontClass}`}>

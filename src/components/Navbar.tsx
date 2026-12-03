@@ -8,6 +8,7 @@ import {
   LogOut,
   LogIn,
 } from 'lucide-react';
+import { getProfile } from '../services/profile';
 
 interface NavbarProps {
   savedCount: number;
@@ -34,6 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const avatarDataUrl = currentUser ? getProfile(currentUser.email).avatarDataUrl : null;
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -119,8 +121,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="flex items-center gap-2 p-1 pl-1 pr-3 bg-neutral-100 hover:bg-neutral-200/90 rounded-full border border-neutral-300 transition-all duration-200 cursor-pointer shadow-2xs group btn-spring"
                   title="User menu"
                 >
-                  <div className="w-6.5 h-6.5 rounded-full bg-neutral-900 text-white font-bold text-xs flex items-center justify-center shadow-2xs">
-                    {currentUser.name ? currentUser.name.slice(0, 2).toUpperCase() : 'AC'}
+                  <div className="w-6.5 h-6.5 rounded-full overflow-hidden bg-neutral-900 text-white font-bold text-xs flex items-center justify-center shadow-2xs ring-1 ring-neutral-300">
+                    {avatarDataUrl ? (
+                      <img src={avatarDataUrl} alt="avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{currentUser.name ? currentUser.name.slice(0, 2).toUpperCase() : 'U'}</span>
+                    )}
                   </div>
                   <span className="text-xs font-semibold text-neutral-800 hidden sm:inline">
                     {currentUser.name}

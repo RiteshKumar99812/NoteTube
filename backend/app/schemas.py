@@ -4,17 +4,20 @@ from typing import Optional
 class UserCreate(BaseModel):
   email : EmailStr
   password : str
+  name: str | None = None
+  phone_number: str | None = None
 
 class UserLogin(BaseModel):
   email : EmailStr
   password : str
-  phone_number: str 
 
 class UserOut(BaseModel):
   id : int 
   email : EmailStr
-  class Config : 
-    orm_mode = True
+  name: str | None = None
+  
+  class Config:
+    from_attributes = True
 
 class GenerateNotesRequest(BaseModel):
     video_id: str
@@ -42,6 +45,8 @@ class VideoNotes(BaseModel):
 class Token(BaseModel):
   access_token : str
   token_type : str
+  user_name: str | None = None
+  user_email: str | None = None
 
 class TokenData(BaseModel):
   id : Optional[str] = None 

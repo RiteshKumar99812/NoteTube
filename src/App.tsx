@@ -1,3 +1,4 @@
+import { clearToken } from './services/auth';
 import { useState, useEffect, useMemo } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroInput } from './components/HeroInput';
@@ -72,12 +73,12 @@ export function App() {
   } | null>(null);
 
   useEffect(() => {
-    const list = getSavedNotes();
+    const list = getSavedNotes(user?.email);
     setSavedNotes(list);
     setActiveNotes(null);
     setActiveVideoId(null);
     setUrlInput('');
-  }, []);
+  }, [user?.email]);
 
   const detectedVideoId = useMemo(() => {
     const parsed = extractLectureSource(urlInput);
@@ -113,9 +114,8 @@ export function App() {
 
       if (error) {
         setApiError({
-          title: 'Synthesis Service Notice',
-          message:
-            'Unable to reach live video transcription service. You can explore the complete study guide features with our sample lecture notes.',
+          title: error.isNetworkError ? 'Cannot reach backend' : `Error ${error.status ?? ''}`,
+          message: error.message,
           pendingVideoId: videoId,
           pendingPlatform: platform,
         });
@@ -126,10 +126,11 @@ export function App() {
       if (data) {
         commitSuccessfulNotes(videoId, data, platform, style);
       }
-    } catch {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
       setApiError({
-        title: 'Synthesis Notice',
-        message: 'Could not complete transcription. Try exploring with sample lecture notes.',
+        title: 'Note generation failed',
+        message,
         pendingVideoId: videoId,
         pendingPlatform: platform,
       });
@@ -163,7 +164,7 @@ export function App() {
       savedAt: new Date().toISOString(),
       notes: enrichedNotes,
     };
-    const updated = saveNoteRecord(record);
+    const updated = saveNoteRecord(record, user?.email);
     setSavedNotes(updated);
   };
 
@@ -193,12 +194,12 @@ export function App() {
   };
 
   const handleDeleteHistoryNote = (id: string) => {
-    const updated = deleteSavedNoteRecord(id);
+    const updated = deleteSavedNoteRecord(id, user?.email);
     setSavedNotes(updated);
   };
 
   const handleClearHistory = () => {
-    clearAllSavedNotes();
+    clearAllSavedNotes(user?.email);
     setSavedNotes([]);
   };
 
@@ -224,7 +225,7 @@ export function App() {
     setUrlInput('');
     try {
       sessionStorage.setItem('notetube_user', JSON.stringify(newUser));
-      localStorage.setItem('notetube_user', JSON.stringify(newUser));
+      // do NOT persist to localStorage — session only, so a new tab requires fresh login
     } catch {}
   };
 
@@ -234,6 +235,7 @@ export function App() {
     setActiveVideoId(null);
     setUrlInput('');
     setIsDemoModeActive(false);
+    clearToken();
     try {
       sessionStorage.removeItem('notetube_user');
       localStorage.removeItem('notetube_user');
@@ -245,7 +247,7 @@ export function App() {
     setIsDemoModeActive(nextState);
 
     if (nextState) {
-      const userNotes = getSavedNotes();
+      const userNotes = getSavedNotes(user?.email);
       const demoRecords: SavedNoteRecord[] = SAMPLE_NOTES.map((sample, idx) => ({
         id: `demo-${sample.videoId}`,
         videoId: sample.videoId,
@@ -272,7 +274,7 @@ export function App() {
       setActiveVideoId(SAMPLE_NOTES[0].videoId);
       setUrlInput(`https://www.youtube.com/watch?v=${SAMPLE_NOTES[0].videoId}`);
     } else {
-      const userNotes = getSavedNotes();
+      const userNotes = getSavedNotes(user?.email);
       setSavedNotes(userNotes);
       if (activeVideoId && SAMPLE_NOTES.some((s) => s.videoId === activeVideoId)) {
         setActiveNotes(null);
@@ -721,6 +723,14 @@ export function App() {
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
         savedNotesCount={savedNotes.length}
+        currentUser={user!}
+        onNameChange={(newName) => {
+          if (user) {
+            const updated = { ...user, name: newName };
+            setUser(updated);
+            try { sessionStorage.setItem('notetube_user', JSON.stringify(updated)); } catch {}
+          }
+        }}
       />
 
       <LogoutConfirmModal

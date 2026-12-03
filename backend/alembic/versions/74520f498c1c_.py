@@ -19,11 +19,11 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade():
-   
-    op.add_column('users', sa.Column('phone_number', sa.String(), nullable=False))
+    op.add_column('users', sa.Column('phone_number', sa.String(), nullable=True))
+    op.add_column('users', sa.Column('name', sa.String(), nullable=True))
     
 
 
 def downgrade():
-   
     op.drop_column('users', 'phone_number')
+    op.drop_column('users', 'name')

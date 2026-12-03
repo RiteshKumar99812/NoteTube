@@ -10,8 +10,8 @@ class Settings(BaseSettings):
     secret_key: str
     algorithm: str
     access_token_expire_minutes: int
-    GEMINI_API_KEY: str
-    GEMINI_MODEL: str
+    GROQ_API_KEY: str
+    GROQ_MODEL: str
 
     model_config = SettingsConfigDict(env_file=".env")
 
