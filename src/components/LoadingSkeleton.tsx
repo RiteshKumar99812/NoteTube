@@ -4,9 +4,9 @@ import type { VideoNotes } from '../types/notes';
 import { friendlyError } from '../utils/errors';
 import { getToken } from '../services/auth';
 
-// ---------------------------------------------------------------------------
-// Real progress stages that map to backend SSE events
-// ---------------------------------------------------------------------------
+
+
+
 
 export interface ProgressEvent {
   stage: string;
@@ -27,9 +27,9 @@ const STAGE_LABELS: Record<string, string> = {
   cached:      'Loading cached notes',
 };
 
-// ---------------------------------------------------------------------------
-// Hook — connect to the SSE stream and return live progress + final notes
-// ---------------------------------------------------------------------------
+
+
+
 
 export function useNoteGeneration(
   videoId: string | null,
@@ -112,9 +112,9 @@ export function useNoteGeneration(
   return { events, percent, currentMessage };
 }
 
-// ---------------------------------------------------------------------------
-// Visual component
-// ---------------------------------------------------------------------------
+
+
+
 
 interface LoadingSkeletonProps {
   videoId: string;
@@ -127,7 +127,7 @@ interface LoadingSkeletonProps {
 export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, startSeconds, endSeconds, onDone, onError }) => {
   const { events, percent, currentMessage } = useNoteGeneration(videoId, startSeconds, endSeconds, onDone, onError);
 
-  // Collect unique completed stages
+  
   const completedStages = [...new Set(events.map(e => e.stage))];
   const isLongVideo = events.some(e => e.stage === 'map' || e.stage === 'reduce');
   const totalChunks = events.find(e => e.total_chunks != null)?.total_chunks ?? 0;
@@ -141,7 +141,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, start
     <div className="max-w-4xl mx-auto px-4 pb-16 animate-in fade-in duration-300">
       <div className="mb-8 bg-white/95 backdrop-blur-md border border-neutral-200/90 rounded-2xl p-6 shadow-md">
 
-        {/* Header */}
+        {}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-red-50 border border-red-200/60 flex items-center justify-center">
@@ -162,7 +162,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, start
           </div>
         </div>
 
-        {/* Progress bar */}
+        {}
         <div className="w-full bg-neutral-100 rounded-full h-2.5 overflow-hidden mb-5">
           <div
             className="h-full bg-red-600 rounded-full transition-all duration-500 ease-out"
@@ -170,14 +170,14 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, start
           />
         </div>
 
-        {/* Long video chunk counter */}
+        {}
         {isLongVideo && totalChunks > 0 && (
           <div className="mb-4 text-xs text-neutral-500 font-medium">
             Segments processed: <span className="font-bold text-neutral-800">{processedChunks}</span> / {totalChunks}
           </div>
         )}
 
-        {/* Stage pills */}
+        {}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-neutral-100">
           {displayStages.map((stage) => {
             const done = completedStages.includes(stage);
@@ -202,7 +202,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, start
         </div>
       </div>
 
-      {/* Skeleton content */}
+      {}
       <div className="bg-white border border-neutral-200 rounded-2xl p-8 sm:p-12 shadow-xs space-y-8 animate-pulse">
         <div className="space-y-3 pb-6 border-b border-neutral-100">
           <div className="h-4 w-32 bg-neutral-200 rounded-full" />

@@ -5,7 +5,7 @@ import { friendlyError } from '../../utils/errors';
 
 interface OtpVerifyScreenProps {
   email: string;
-  /** The user's password, when known, so we can log them straight in after verification. */
+  
   password?: string;
   onVerified: (name: string, email: string, phone?: string) => void;
   onBack: () => void;
@@ -79,7 +79,7 @@ export const OtpVerifyScreen: React.FC<OtpVerifyScreenProps> = ({
     setSuccess(true);
     setSubmitting(false);
 
-    // If we already have the password, log in automatically
+    
     if (knownPassword) {
       const loginResult = await login(email, knownPassword);
       if (loginResult.ok) {
@@ -172,7 +172,7 @@ export const OtpVerifyScreen: React.FC<OtpVerifyScreenProps> = ({
       </div>
 
       <form onSubmit={handleVerify} className="space-y-4">
-        {/* OTP inputs */}
+        {}
         <div className="flex items-center justify-center gap-2" onPaste={handlePaste}>
           {digits.map((d, i) => (
             <input
@@ -204,7 +204,7 @@ export const OtpVerifyScreen: React.FC<OtpVerifyScreenProps> = ({
         </button>
       </form>
 
-      {/* Resend */}
+      {}
       <div className="mt-4 text-center">
         {resendCooldown > 0 ? (
           <p className="text-xs text-neutral-400">Resend code in {resendCooldown}s</p>

@@ -17,7 +17,7 @@ export async function generateNotesFromApi(
 ): Promise<{ data?: VideoNotes; error?: ApiError }> {
   const payload: GenerateNotesRequest = { video_id: videoId };
 
-  // 90 second timeout — LLM can take a while on long videos
+  
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 90_000);
   const effectiveSignal = signal ?? controller.signal;

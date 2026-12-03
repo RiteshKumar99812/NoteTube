@@ -6,7 +6,6 @@ from email.mime.text import MIMEText
 
 from ..config import settings
 
-
 def _send(to_email: str, subject: str, plain: str, html: str) -> bool:
     """Core send helper. Returns True if sent via SMTP, False if dev fallback."""
     if not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD.strip():
@@ -31,7 +30,6 @@ def _send(to_email: str, subject: str, plain: str, html: str) -> bool:
 
     return True
 
-
 def send_otp_email(to_email: str, otp: str) -> bool:
     plain = f"""Your NoteTube verification code is: {otp}
 
@@ -52,7 +50,6 @@ If you didn't create a NoteTube account, ignore this email.
 </div>
 """
     return _send(to_email, f"{otp} is your NoteTube verification code", plain, html)
-
 
 def send_new_device_alert(
     to_email: str,

@@ -39,7 +39,7 @@ import { RevokeSessionPage } from './components/auth/RevokeSessionPage';
 import { LogoutConfirmModal } from './components/auth/LogoutConfirmModal';
 
 export function App() {
-  // Handle the /revoke-session deep link from security alert emails
+  
   if (window.location.pathname === '/revoke-session') {
     return <RevokeSessionPage />;
   }
@@ -115,7 +115,7 @@ export function App() {
     setActiveStartSeconds(startSeconds ?? null);
     setActiveEndSeconds(endSeconds ?? null);
 
-    // For non-YouTube or mock — use the old path
+    
     if (forceMock || platform !== 'youtube') {
       try {
         const matchingSample = SAMPLE_NOTES.find((s) => s.videoId === videoId || s.platform === platform);
@@ -133,8 +133,8 @@ export function App() {
       return;
     }
 
-    // For YouTube — LoadingSkeleton handles the SSE stream and calls onDone/onError
-    // Just set loading state and active video; LoadingSkeleton takes it from here
+    
+    
   };
 
   const commitSuccessfulNotes = (
@@ -219,8 +219,8 @@ export function App() {
   const handleLogin = (name: string, email: string, phone?: string) => {
     const newUser = { name, email, phone };
     setUser(newUser);
-    // Capture this device's location for the profile (permission was
-    // already granted during login)
+    
+    
     getLocation().then((loc) => {
       if (loc.ok) {
         setUser((u) => (u ? { ...u, latitude: loc.latitude, longitude: loc.longitude } : u));
@@ -231,7 +231,7 @@ export function App() {
     setUrlInput('');
     try {
       sessionStorage.setItem('notetube_user', JSON.stringify(newUser));
-      // do NOT persist to localStorage — session only, so a new tab requires fresh login
+      
     } catch {}
   };
 
@@ -248,10 +248,10 @@ export function App() {
     } catch {}
   };
 
-  // ---------------------------------------------------------------------
-  // Session watchdog: the backend revokes this session when the same
-  // account signs in from another device. Poll every 60s and on focus.
-  // ---------------------------------------------------------------------
+  
+  
+  
+  
   useEffect(() => {
     if (!user) return;
 
@@ -277,7 +277,7 @@ export function App() {
       clearInterval(interval);
       window.removeEventListener('focus', check);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    
   }, [user?.email]);
 
   const handleToggleDemoFiles = () => {
@@ -552,7 +552,7 @@ export function App() {
                   onError={(msg) => {
                     setApiError({
                       title: 'Could not generate notes',
-                      message: msg, // already passed through friendlyError in LoadingSkeleton
+                      message: msg, 
                       pendingVideoId: activeVideoId,
                       pendingPlatform: activePlatform,
                     });

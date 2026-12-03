@@ -39,13 +39,12 @@ router = APIRouter(prefix="/api", tags=["Notes"])
 
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
-# Videos longer than this get the time-range picker on the frontend
-LONG_VIDEO_THRESHOLD_SECONDS = 3 * 3600  # 3 hours
+                                                                   
+LONG_VIDEO_THRESHOLD_SECONDS = 3 * 3600           
 
-
-# ---------------------------------------------------------------------------
-# Video info (duration) — called before generating to decide if range picker needed
-# ---------------------------------------------------------------------------
+                                                                             
+                                                                                   
+                                                                             
 
 @router.get("/video-info/{video_id}")
 def video_info(video_id: str):
@@ -59,10 +58,9 @@ def video_info(video_id: str):
     except TranscriptError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-
-# ---------------------------------------------------------------------------
-# Generate notes (now handles any video length via map-reduce)
-# ---------------------------------------------------------------------------
+                                                                             
+                                                              
+                                                                             
 
 def _get_optional_user_id(token: Optional[str], db: Session) -> Optional[int]:
     """Extract user_id from JWT if token is present and valid. Returns None otherwise."""
@@ -76,12 +74,11 @@ def _get_optional_user_id(token: Optional[str], db: Session) -> Optional[int]:
             return None
         session = db.query(models.UserSession).filter(
             models.UserSession.token_id == token_id,
-            models.UserSession.revoked == False,  # noqa
+            models.UserSession.revoked == False,        
         ).first()
         return int(user_id) if session else None
     except JWTError:
         return None
-
 
 @router.post("/generate-notes", response_model=schemas.VideoNotes)
 @limiter.limit("10/hour")
@@ -103,7 +100,7 @@ def generate_notes(
         .first()
     )
     if cached:
-        # Attach user_id if not already set
+                                           
         if cached.user_id is None and user_id:
             cached.user_id = user_id
             db.commit()
@@ -145,14 +142,12 @@ def generate_notes(
 
     return notes
 
-
-# ---------------------------------------------------------------------------
-# Generate notes — streaming progress (SSE)
-# ---------------------------------------------------------------------------
+                                                                             
+                                           
+                                                                             
 
 def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
-
 
 @router.post("/generate-notes/stream")
 @limiter.limit("10/hour")
@@ -169,7 +164,7 @@ def generate_notes_stream(
     user_id = _get_optional_user_id(token, db)
 
     def stream():
-        # Check cache first
+                           
         cached = (
             db.query(models.Note)
             .join(models.Video, models.Note.video_id == models.Video.id)
@@ -184,7 +179,7 @@ def generate_notes_stream(
             yield _sse("done", {"notes": cached.content})
             return
 
-        # Stage 1 — fetch transcript
+                                    
         yield _sse("progress", {"stage": "transcript", "message": "Fetching video transcript", "percent": 10})
         try:
             transcript, duration_seconds = get_transcript(
@@ -210,7 +205,7 @@ def generate_notes_stream(
         else:
             yield _sse("progress", {"stage": "chunks", "message": "Analysing transcript", "percent": 20})
 
-        # Stage 2 — map (parallel chunk processing)
+                                                   
         if is_long:
             segment_summaries = [None] * total_chunks
             completed = [0]
@@ -234,7 +229,7 @@ def generate_notes_stream(
                         "total_chunks": total_chunks,
                     })
 
-            # Stage 3 — reduce
+                              
             yield _sse("progress", {"stage": "reduce", "message": "Merging all segments into final notes", "percent": 75})
             try:
                 notes = reduce_notes(segment_summaries)
@@ -242,7 +237,7 @@ def generate_notes_stream(
                 yield _sse("error", {"message": e.message})
                 return
         else:
-            # Short video — single call
+                                       
             yield _sse("progress", {"stage": "generate", "message": "Generating study notes", "percent": 40})
             try:
                 notes = _generate_single(transcript)
@@ -252,11 +247,11 @@ def generate_notes_stream(
 
         notes.duration_seconds = duration_seconds
 
-        # Stage 4 — embeddings
+                              
         yield _sse("progress", {"stage": "embeddings", "message": "Indexing transcript for chat", "percent": 85})
         embeddings = embed_texts(chunks)
 
-        # Stage 5 — save
+                        
         yield _sse("progress", {"stage": "saving", "message": "Saving notes", "percent": 93})
         try:
             video = models.Video(youtube_id=req.video_id, title=notes.title)
@@ -281,7 +276,6 @@ class ChatRequest(BaseModel):
     question: str
     history: list[dict] = []
 
-
 @router.post("/chat/{video_id}")
 @limiter.limit("30/minute")
 def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depends(get_db)):
@@ -301,8 +295,8 @@ def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depend
     embeddings: list[list[float]] | None = note.chunk_embeddings
 
     if not chunks:
-        # Note was cached before chunking was added — do a best-effort answer
-        # using just the notes summary as context
+                                                                             
+                                                 
         chunks = []
 
     relevant = find_relevant_chunks(req.question, chunks, embeddings, top_k=4)
@@ -312,22 +306,20 @@ def chat(video_id: str, req: ChatRequest, request: Request, db: Session = Depend
 
     def stream():
         for token in answer_question_streamed(req.question, relevant, notes_summary):
-            # SSE format
+                        
             yield f"data: {json.dumps({'token': token})}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream")
 
-
-# ---------------------------------------------------------------------------
-# Restyle / template regeneration
-# ---------------------------------------------------------------------------
+                                                                             
+                                 
+                                                                             
 
 class RestyleRequest(BaseModel):
     video_id: str
-    template: str        # "cornell" | "executive" | "exam_prep" | "mindmap" | "simple" | "custom"
+    template: str                                                                                 
     custom_instruction: str = ""
-
 
 @router.post("/restyle", response_model=schemas.VideoNotes)
 def restyle(req: RestyleRequest, db: Session = Depends(get_db)):

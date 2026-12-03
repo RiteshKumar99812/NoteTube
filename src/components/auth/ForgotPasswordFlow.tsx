@@ -5,7 +5,7 @@ import { friendlyError } from '../../utils/errors';
 
 interface ForgotPasswordFlowProps {
   onBack: () => void;
-  onDone: () => void; // redirect to login
+  onDone: () => void; 
 }
 
 export const ForgotPasswordFlow: React.FC<ForgotPasswordFlowProps> = ({ onBack, onDone }) => {

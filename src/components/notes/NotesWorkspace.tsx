@@ -480,7 +480,7 @@ export const NotesWorkspace: React.FC<NotesWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Floating chat button */}
+      {}
       {onOpenChat && (
         <button
           onClick={onOpenChat}

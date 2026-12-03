@@ -5,10 +5,10 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from .config import settings
 
-# Railway and Render inject DATABASE_URL; local dev uses individual settings
+                                                                            
 database_url = os.environ.get("DATABASE_URL")
 if database_url:
-    # Railway uses postgres:// or postgresql:// — SQLAlchemy needs psycopg2 driver
+                                                                                  
     if database_url.startswith("postgres://"):
         database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
     elif database_url.startswith("postgresql://"):
@@ -25,7 +25,6 @@ else:
 engine = create_engine(SQLALCHEMY_DATABASE_URL, echo=False)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
-
 
 def get_db():
     db = SessionLocal()

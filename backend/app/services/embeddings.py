@@ -13,7 +13,6 @@ def _get_client():
         _gemini_client = genai.Client(api_key=settings.GEMINI_API_KEY)
     return _gemini_client
 
-
 def embed_texts(texts: list[str]) -> list[list[float]] | None:
     """Embed a list of texts. Returns None if Gemini not configured."""
     client = _get_client()
@@ -29,19 +28,16 @@ def embed_texts(texts: list[str]) -> list[list[float]] | None:
         print(f"[embeddings] Gemini embed failed: {e}")
         return None
 
-
 def embed_query(text: str) -> list[float] | None:
     """Embed a single query string."""
     result = embed_texts([text])
     return result[0] if result else None
-
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:
     va = np.array(a, dtype=np.float32)
     vb = np.array(b, dtype=np.float32)
     denom = np.linalg.norm(va) * np.linalg.norm(vb)
     return float(np.dot(va, vb) / denom) if denom > 0 else 0.0
-
 
 def find_relevant_chunks(
     query: str,
@@ -63,7 +59,7 @@ def find_relevant_chunks(
             scores.sort(reverse=True)
             return [chunks[i] for _, i in scores[:top_k]]
 
-    # Keyword fallback
+                      
     q_words = set(query.lower().split())
     scored = []
     for i, chunk in enumerate(chunks):

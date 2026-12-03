@@ -2,7 +2,6 @@
 
 import httpx
 
-
 async def reverse_geocode(latitude: float, longitude: float) -> str:
     """Return a human-readable location string like 'New Delhi, India'.
     Falls back to coordinate string if the request fails."""
@@ -14,7 +13,7 @@ async def reverse_geocode(latitude: float, longitude: float) -> str:
                     "lat": latitude,
                     "lon": longitude,
                     "format": "json",
-                    "zoom": 10,          # city level
+                    "zoom": 10,                      
                     "addressdetails": 1,
                 },
                 headers={"User-Agent": "NoteTube/1.0 (security-alert)"},
@@ -22,7 +21,7 @@ async def reverse_geocode(latitude: float, longitude: float) -> str:
             data = res.json()
             addr = data.get("address", {})
 
-            # Build: "City, State, Country"
+                                           
             parts = [
                 addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county"),
                 addr.get("state"),

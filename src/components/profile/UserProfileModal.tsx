@@ -20,7 +20,7 @@ function formatDuration(totalSeconds: number): string {
   return `${Math.max(minutes, 1)} min`;
 }
 
-/** Fallback duration: end of the last timestamped concept, if no backend duration. */
+
 function estimateDuration(record: SavedNoteRecord): number {
   if (record.durationSeconds && record.durationSeconds > 0) return record.durationSeconds;
   if (record.notes.duration_seconds && record.notes.duration_seconds > 0) {
@@ -63,7 +63,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     if (!isOpen) return;
     const token = getToken();
     if (!token) return;
-    const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+    const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8001';
     fetch(`${API_BASE}/users/me/sessions`, {
       headers: { Authorization: `Bearer ${token}` },
     })
@@ -78,11 +78,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Reload profile whenever the modal opens or user changes
+  
   useEffect(() => {
     if (isOpen) {
       const p = getProfile(currentUser.email);
-      // Seed name from login if not yet set in profile
+      
       if (!p.name && currentUser.name) {
         p.name = currentUser.name;
       }
@@ -120,7 +120,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setProfile((prev) => ({ ...prev, avatarDataUrl: dataUrl }));
     };
     reader.readAsDataURL(file);
-    // Reset so the same file can be re-selected if needed
+    
     e.target.value = '';
   };
 
@@ -209,7 +209,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Avatar actions */}
+        {}
         <div className="flex items-center gap-2 mt-3">
           <button
             type="button"
@@ -232,7 +232,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {avatarError && <span className="text-xs text-red-600">{avatarError}</span>}
         </div>
 
-        {/* Stats */}
+        {}
         <div className="grid grid-cols-3 gap-2.5 my-5 text-center">
           <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-200">
             <BookOpen className="w-4 h-4 text-red-600 mx-auto mb-1" />
@@ -251,7 +251,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
         </div>
 
-        {/* Current device + recent sessions */}
+        {}
         <div className="mb-5 space-y-2">
           <p className="text-xs font-bold text-neutral-700 uppercase tracking-wider">This Device</p>
           <div className="flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3.5 py-2.5">

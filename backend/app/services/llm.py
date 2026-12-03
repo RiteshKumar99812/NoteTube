@@ -14,18 +14,17 @@ from ..schemas import VideoNotes
 
 client = Groq(api_key=settings.GROQ_API_KEY)
 
-# ---------------------------------------------------------------------------
-# Token / chunk sizing
-# ---------------------------------------------------------------------------
+                                                                             
+                      
+                                                                             
 
-CHARS_PER_CHUNK = 24_000   # ~6 000 tokens, well under 32k limit
-CHUNK_OVERLAP   = 2_000    # overlap so concepts at boundaries aren't lost
-MAX_WORKERS     = 4        # parallel map calls
+CHARS_PER_CHUNK = 24_000                                        
+CHUNK_OVERLAP   = 2_000                                                   
+MAX_WORKERS     = 4                            
 
-
-# ---------------------------------------------------------------------------
-# Prompts
-# ---------------------------------------------------------------------------
+                                                                             
+         
+                                                                             
 
 MAP_SYSTEM = """You are an expert academic note-taker processing ONE SEGMENT of a longer lecture.
 Extract the key information from this segment only.
@@ -98,16 +97,14 @@ the user's requested style/template. Keep all the same information but restructu
 
 Respond with ONLY valid JSON matching the same schema as the input notes — no markdown, no code fences."""
 
-
-# ---------------------------------------------------------------------------
-# Errors
-# ---------------------------------------------------------------------------
+                                                                             
+        
+                                                                             
 
 class LLMError(Exception):
     def __init__(self, status_code: int, message: str):
         self.status_code = status_code
         self.message = message
-
 
 def _friendly_llm_error(e: Exception) -> LLMError:
     """Translate raw Groq/LLM exceptions into user-friendly messages."""
@@ -120,10 +117,9 @@ def _friendly_llm_error(e: Exception) -> LLMError:
         return LLMError(401, "The AI service API key is invalid. Please check the backend configuration.")
     return LLMError(502, "The AI service is having trouble right now. Please try again in a moment.")
 
-
-# ---------------------------------------------------------------------------
-# Step 1 — Chunking
-# ---------------------------------------------------------------------------
+                                                                             
+                   
+                                                                             
 
 def chunk_transcript(transcript: str) -> list[str]:
     """Split transcript into overlapping chunks by character count."""
@@ -134,7 +130,7 @@ def chunk_transcript(transcript: str) -> list[str]:
     start = 0
     while start < len(transcript):
         end = start + CHARS_PER_CHUNK
-        # Try to break at a newline near the end so we don't cut mid-sentence
+                                                                             
         if end < len(transcript):
             newline = transcript.rfind('\n', start + CHARS_PER_CHUNK - 500, end)
             if newline != -1:
@@ -146,10 +142,9 @@ def chunk_transcript(transcript: str) -> list[str]:
 
     return chunks
 
-
-# ---------------------------------------------------------------------------
-# Step 2 — Map (one chunk → mini summary)
-# ---------------------------------------------------------------------------
+                                                                             
+                                         
+                                                                             
 
 def _map_chunk(chunk: str, index: int) -> dict:
     """Process one transcript chunk. Returns raw dict."""
@@ -167,7 +162,7 @@ def _map_chunk(chunk: str, index: int) -> dict:
         text = response.choices[0].message.content or ""
         return json.loads(text)
     except Exception as e:
-        # Return a minimal stub so reduce still works
+                                                     
         return {
             "segment_title": f"Segment {index + 1}",
             "summary": f"[Processing error for segment {index + 1}: {e}]",
@@ -175,7 +170,6 @@ def _map_chunk(chunk: str, index: int) -> dict:
             "glossary": [],
             "quiz_questions": [],
         }
-
 
 def map_chunks(chunks: list[str]) -> list[dict]:
     """Process all chunks in parallel."""
@@ -187,10 +181,9 @@ def map_chunks(chunks: list[str]) -> list[dict]:
             results[idx] = future.result()
     return results
 
-
-# ---------------------------------------------------------------------------
-# Step 3 — Reduce (mini summaries → final VideoNotes)
-# ---------------------------------------------------------------------------
+                                                                             
+                                                     
+                                                                             
 
 def reduce_notes(segment_summaries: list[dict]) -> VideoNotes:
     summaries_text = json.dumps(segment_summaries, indent=2)
@@ -216,20 +209,18 @@ def reduce_notes(segment_summaries: list[dict]) -> VideoNotes:
     except Exception as e:
         raise _friendly_llm_error(e)
 
-
-# ---------------------------------------------------------------------------
-# Public entry point
-# ---------------------------------------------------------------------------
+                                                                             
+                    
+                                                                             
 
 def generate_notes(transcript: str) -> VideoNotes:
     chunks = chunk_transcript(transcript)
     if len(chunks) == 1:
-        # Short video — single call, same as before
+                                                   
         return _generate_single(transcript)
-    # Long video — map-reduce
+                             
     segment_summaries = map_chunks(chunks)
     return reduce_notes(segment_summaries)
-
 
 def _generate_single(transcript: str) -> VideoNotes:
     """Fast path for short videos — one direct LLM call."""
@@ -265,10 +256,9 @@ Rules: 4-8 key_concepts, 5-8 glossary terms, 5-7 questions. Timestamps copied ex
     except Exception as e:
         raise _friendly_llm_error(e)
 
-
-# ---------------------------------------------------------------------------
-# Chat answer (RAG)
-# ---------------------------------------------------------------------------
+                                                                             
+                   
+                                                                             
 
 def answer_question_streamed(question: str, context_chunks: list[str], notes_summary: str):
     """Streaming version — yields text chunks."""
@@ -297,10 +287,9 @@ def answer_question_streamed(question: str, context_chunks: list[str], notes_sum
         err = _friendly_llm_error(e)
         yield f"\n\n_{err.message}_"
 
-
-# ---------------------------------------------------------------------------
-# Style regeneration
-# ---------------------------------------------------------------------------
+                                                                             
+                    
+                                                                             
 
 TEMPLATES = {
     "cornell": "Restructure as Cornell Notes: cue questions on the left column concept, detailed notes as bullets, a summary paragraph at the end.",
@@ -332,7 +321,7 @@ def restyle_notes(notes: VideoNotes, template: str, custom_instruction: str = ""
         )
         text = response.choices[0].message.content or ""
         data = json.loads(text)
-        # Preserve duration_seconds from original
+                                                 
         data["duration_seconds"] = notes.duration_seconds
         return VideoNotes.model_validate(data)
     except LLMError:

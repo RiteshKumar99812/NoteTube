@@ -55,7 +55,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [isDepthOpen, setIsDepthOpen] = useState(true);
   const [isRecentOpen, setIsRecentOpen] = useState(true);
 
-  // Load avatar from profile storage so the sidebar reflects any photo the user set
+  
   const avatarDataUrl = currentUser ? getProfile(currentUser.email).avatarDataUrl : null;
 
   const fontClass = tabFont === 'cursive' ? 'tab-font-cursive' : 'tab-font-normal';

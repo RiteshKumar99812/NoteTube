@@ -20,7 +20,7 @@ import type { NoteSynthesisStyle, LecturePlatform } from '../types/notes';
 import { TimeRangePicker } from './TimeRangePicker';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
-const LONG_VIDEO_THRESHOLD = 3 * 3600; // 3 hours
+const LONG_VIDEO_THRESHOLD = 3 * 3600; 
 
 interface HeroInputProps {
   urlInput: string;
@@ -65,7 +65,7 @@ export const HeroInput: React.FC<HeroInputProps> = ({
     setShowRangePicker(false);
   }, [detectedVideoId, parsedSource?.id]);
 
-  // Fetch video duration when a YouTube video is detected
+  
   useEffect(() => {
     const videoId = parsedSource?.platform === 'youtube' ? parsedSource.id : null;
     if (!videoId) return;
@@ -356,7 +356,7 @@ export const HeroInput: React.FC<HeroInputProps> = ({
         </div>
       )}
 
-      {/* Duration badge — shown below the video card */}
+      {}
       {parsedSource && videoDuration !== null && (
         <div className={`mt-2 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full border
           ${videoDuration > LONG_VIDEO_THRESHOLD
@@ -370,7 +370,7 @@ export const HeroInput: React.FC<HeroInputProps> = ({
         </div>
       )}
 
-      {/* Time range picker for long videos */}
+      {}
       {showRangePicker && videoDuration !== null && (
         <TimeRangePicker
           durationSeconds={videoDuration}

@@ -4,12 +4,12 @@ import { Clock, ArrowRight, Scissors } from 'lucide-react';
 interface TimeRangePickerProps {
   durationSeconds: number;
   onConfirm: (startSeconds: number, endSeconds: number) => void;
-  onSkip: () => void; // process full video anyway
+  onSkip: () => void; 
 }
 
 function parseTime(input: string): number | null {
   const clean = input.trim();
-  // Formats: "1:30:00", "90:00", "5400", "1h30m", "90m"
+  
   if (/^\d+$/.test(clean)) return parseInt(clean);
 
   const hms = clean.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
@@ -17,8 +17,8 @@ function parseTime(input: string): number | null {
     const h = parseInt(hms[1]);
     const m = parseInt(hms[2]);
     const s = hms[3] ? parseInt(hms[3]) : 0;
-    if (hms[3]) return h * 3600 + m * 60 + s; // H:MM:SS
-    return h * 60 + m;                          // MM:SS
+    if (hms[3]) return h * 3600 + m * 60 + s; 
+    return h * 60 + m;                          
   }
 
   const human = clean.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
@@ -47,7 +47,7 @@ function toHMS(s: number): string {
   return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
 }
 
-// Preset sections for common long video patterns
+
 function getPresets(duration: number) {
   const h = duration / 3600;
   if (h >= 8) return [
@@ -105,7 +105,7 @@ export const TimeRangePicker: React.FC<TimeRangePickerProps> = ({
 
   return (
     <div className="mt-5 max-w-xl mx-auto bg-white rounded-2xl border border-amber-200 shadow-sm p-5 text-left animate-in fade-in slide-in-from-bottom-2 duration-300">
-      {/* Header */}
+      {}
       <div className="flex items-start gap-3 mb-4">
         <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
           <Scissors className="w-4 h-4 text-amber-600" />
@@ -119,7 +119,7 @@ export const TimeRangePicker: React.FC<TimeRangePickerProps> = ({
         </div>
       </div>
 
-      {/* Quick presets */}
+      {}
       <div className="mb-4">
         <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Quick select</p>
         <div className="flex flex-wrap gap-2">
@@ -136,7 +136,7 @@ export const TimeRangePicker: React.FC<TimeRangePickerProps> = ({
         </div>
       </div>
 
-      {/* Custom range inputs */}
+      {}
       <div className="flex items-center gap-3 mb-3">
         <div className="flex-1">
           <label className="block text-xs font-semibold text-neutral-600 mb-1">From</label>
@@ -167,7 +167,7 @@ export const TimeRangePicker: React.FC<TimeRangePickerProps> = ({
         </div>
       </div>
 
-      {/* Range preview */}
+      {}
       {rangeDuration > 0 && !error && (
         <p className="text-xs text-neutral-500 mb-3">
           Selected: <span className="font-semibold text-neutral-700">{formatDuration(rangeDuration)}</span>
@@ -183,7 +183,7 @@ export const TimeRangePicker: React.FC<TimeRangePickerProps> = ({
         Format: <code className="bg-neutral-100 px-1 rounded">1:30:00</code> or <code className="bg-neutral-100 px-1 rounded">1h30m</code> or <code className="bg-neutral-100 px-1 rounded">5400</code> (seconds)
       </p>
 
-      {/* Actions */}
+      {}
       <div className="flex items-center gap-2">
         <button
           type="button"

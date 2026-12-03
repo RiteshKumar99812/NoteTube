@@ -1,9 +1,9 @@
 import { jsPDF } from 'jspdf';
 import type { VideoNotes } from '../types/notes';
 
-// ---------------------------------------------------------------------------
-// Colour palette
-// ---------------------------------------------------------------------------
+
+
+
 const C = {
   red:        [220, 38, 38]  as [number,number,number],
   redLight:   [254, 226, 226] as [number,number,number],
@@ -19,9 +19,9 @@ const C = {
   amberLight: [254,243,199]  as [number,number,number],
 };
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+
+
+
 function formatDuration(s: number): string {
   if (!s) return '';
   const h = Math.floor(s / 3600);
@@ -33,24 +33,24 @@ function formatDuration(s: number): string {
 export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
 
-  const W  = doc.internal.pageSize.getWidth();   // 595
-  const H  = doc.internal.pageSize.getHeight();  // 842
-  const ML = 48;   // left margin
-  const MR = 48;   // right margin
+  const W  = doc.internal.pageSize.getWidth();   
+  const H  = doc.internal.pageSize.getHeight();  
+  const ML = 48;   
+  const MR = 48;   
   const CW = W - ML - MR;
   const BOTTOM = H - 40;
 
   let y = 0;
   let page = 1;
 
-  // -------------------------------------------------------------------------
-  // Page management
-  // -------------------------------------------------------------------------
+  
+  
+  
   function newPage() {
     doc.addPage();
     page++;
     y = 56;
-    // subtle header line
+    
     doc.setDrawColor(...C.border);
     doc.setLineWidth(0.5);
     doc.line(ML, 36, W - MR, 36);
@@ -66,15 +66,15 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     if (y + h > BOTTOM) newPage();
   }
 
-  // -------------------------------------------------------------------------
-  // Cover page
-  // -------------------------------------------------------------------------
+  
+  
+  
 
-  // Top colour bar
+  
   doc.setFillColor(...C.red);
   doc.rect(0, 0, W, 6, 'F');
 
-  // Brand strip
+  
   doc.setFillColor(...C.dark);
   doc.rect(0, 6, W, 44, 'F');
 
@@ -93,7 +93,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
 
   y = 76;
 
-  // Title block
+  
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
   doc.setTextColor(...C.dark);
@@ -101,7 +101,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   doc.text(titleLines, ML, y);
   y += titleLines.length * 28 + 6;
 
-  // Meta row
+  
   const platform = (notes.platform || 'youtube').toUpperCase();
   const dur = notes.duration_seconds ? formatDuration(notes.duration_seconds) : '';
   const metaParts = [platform, videoId, dur].filter(Boolean).join('  ·  ');
@@ -112,7 +112,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   doc.text(metaParts, ML, y);
   y += 20;
 
-  // Divider
+  
   doc.setDrawColor(...C.red);
   doc.setLineWidth(2);
   doc.line(ML, y, ML + 60, y);
@@ -121,9 +121,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   doc.line(ML + 62, y, W - MR, y);
   y += 24;
 
-  // -------------------------------------------------------------------------
-  // TL;DR box
-  // -------------------------------------------------------------------------
+  
+  
+  
   need(80);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
@@ -137,7 +137,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   doc.setDrawColor(...C.border);
   doc.setLineWidth(0.5);
   doc.roundedRect(ML, y, CW, tldrH, 4, 4, 'FD');
-  // left accent
+  
   doc.setFillColor(...C.red);
   doc.roundedRect(ML, y, 3, tldrH, 1.5, 1.5, 'F');
 
@@ -147,9 +147,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   doc.text(tldrLines, ML + 14, y + 13);
   y += tldrH + 24;
 
-  // -------------------------------------------------------------------------
-  // Stats strip (concepts / glossary / questions / duration)
-  // -------------------------------------------------------------------------
+  
+  
+  
   need(50);
   const stats = [
     { label: 'Key Concepts',  value: String(notes.key_concepts?.length  || 0) },
@@ -177,9 +177,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
   });
   y += 50;
 
-  // -------------------------------------------------------------------------
-  // Section header helper
-  // -------------------------------------------------------------------------
+  
+  
+  
   function sectionHeader(title: string, accent: [number,number,number] = C.dark) {
     need(32);
     doc.setFillColor(...accent);
@@ -195,20 +195,20 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     y += 10;
   }
 
-  // -------------------------------------------------------------------------
-  // Key Concepts
-  // -------------------------------------------------------------------------
+  
+  
+  
   if (notes.key_concepts?.length) {
     sectionHeader('KEY CONCEPTS', C.dark);
 
     notes.key_concepts.forEach((concept, idx) => {
       need(50);
 
-      // Concept row
+      
       const topicLabel = `Topic ${String(idx + 1).padStart(2, '0')}`;
       const tagW = doc.getTextWidth(topicLabel) + 12;
 
-      // Coloured topic tag
+      
       const tagColor: [number,number,number] = idx % 3 === 0 ? C.red : idx % 3 === 1 ? C.teal : C.amber;
       const tagBg: [number,number,number]    = idx % 3 === 0 ? C.redLight : idx % 3 === 1 ? C.tealLight : C.amberLight;
       doc.setFillColor(...tagBg);
@@ -218,7 +218,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
       doc.setTextColor(...tagColor);
       doc.text(topicLabel, ML + 6, y + 9.5);
 
-      // Heading
+      
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       doc.setTextColor(...C.dark);
@@ -226,7 +226,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
       const headingLines = doc.splitTextToSize(concept.heading, CW - tagW - 8 - (concept.timestamp ? 55 : 0));
       doc.text(headingLines, headingX, y + 9.5);
 
-      // Timestamp badge
+      
       if (concept.timestamp) {
         const tsText = `▶  ${concept.timestamp}`;
         const tsW = doc.getTextWidth(tsText) + 10;
@@ -240,7 +240,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
 
       y += headingLines.length * 13 + 8;
 
-      // Bullets
+      
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(...C.mid);
@@ -254,7 +254,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
         y += bulletLines.length * 13 + 3;
       });
 
-      // Bottom line between concepts
+      
       y += 6;
       if (idx < notes.key_concepts.length - 1) {
         doc.setDrawColor(...C.border);
@@ -267,13 +267,13 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     y += 16;
   }
 
-  // -------------------------------------------------------------------------
-  // Glossary
-  // -------------------------------------------------------------------------
+  
+  
+  
   if (notes.glossary?.length) {
     sectionHeader('GLOSSARY', C.teal);
 
-    // Two-column layout
+    
     const colW = (CW - 10) / 2;
     const leftX = ML;
     const rightX = ML + colW + 10;
@@ -324,9 +324,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     y = Math.max(leftY, rightY) + 16;
   }
 
-  // -------------------------------------------------------------------------
-  // Revision Quiz
-  // -------------------------------------------------------------------------
+  
+  
+  
   if (notes.revision_questions?.length) {
     sectionHeader('REVISION QUIZ', C.amber);
 
@@ -336,7 +336,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
       const blockH = qLines.length * 13 + aLines.length * 12 + 36;
       need(blockH);
 
-      // Question
+      
       doc.setFillColor(...C.amberLight);
       doc.setDrawColor(251, 191, 36);
       doc.setLineWidth(0.5);
@@ -348,7 +348,7 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
       doc.text(qLines, ML + 10, y + 11);
       y += qLines.length * 13 + 20;
 
-      // Answer
+      
       doc.setFillColor(...C.bg);
       doc.setDrawColor(...C.border);
       doc.roundedRect(ML, y, CW, aLines.length * 12 + 16, 3, 3, 'FD');
@@ -368,9 +368,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // Footer on every page
-  // -------------------------------------------------------------------------
+  
+  
+  
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -385,9 +385,9 @@ export function generateNotesPdf(notes: VideoNotes, videoId: string): void {
     doc.text(pn, W - MR - doc.getTextWidth(pn), H - 18);
   }
 
-  // -------------------------------------------------------------------------
-  // Save
-  // -------------------------------------------------------------------------
+  
+  
+  
   const cleanTitle = notes.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

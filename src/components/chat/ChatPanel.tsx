@@ -5,9 +5,9 @@ import { friendlyError } from '../../utils/errors';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
-// ---------------------------------------------------------------------------
-// Templates
-// ---------------------------------------------------------------------------
+
+
+
 
 const TEMPLATES = [
   { id: 'cornell',    label: 'Cornell Notes',   desc: 'Cue questions + notes + summary' },
@@ -18,9 +18,9 @@ const TEMPLATES = [
   { id: 'custom',     label: 'Custom…',         desc: 'Tell me exactly what you want' },
 ];
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+
+
+
 
 interface Message {
   id: string;
@@ -37,9 +37,9 @@ interface ChatPanelProps {
   onNotesRestyled: (newNotes: VideoNotes) => void;
 }
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+
+
+
 
 export const ChatPanel: React.FC<ChatPanelProps> = ({
   isOpen,
@@ -73,7 +73,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Reset when video changes
+  
   useEffect(() => {
     setMessages([]);
     setRestyleError(null);
@@ -183,16 +183,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
   return (
     <>
-      {/* Backdrop (mobile) */}
+      {}
       <div
         className="fixed inset-0 bg-neutral-900/30 z-30 lg:hidden"
         onClick={onClose}
       />
 
-      {/* Panel */}
+      {}
       <div className="fixed right-0 top-0 h-full w-full max-w-sm bg-white border-l border-neutral-200 shadow-2xl z-40 flex flex-col animate-in slide-in-from-right duration-200">
 
-        {/* Header */}
+        {}
         <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center">
@@ -210,7 +210,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </button>
         </div>
 
-        {/* Tabs */}
+        {}
         <div className="flex border-b border-neutral-200 shrink-0">
           {(['chat', 'restyle'] as const).map(t => (
             <button
@@ -224,7 +224,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           ))}
         </div>
 
-        {/* Chat tab */}
+        {}
         {tab === 'chat' && (
           <>
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
@@ -266,7 +266,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               <div ref={bottomRef} />
             </div>
 
-            {/* Suggested questions */}
+            {}
             {messages.length <= 1 && videoId && notes && (
               <div className="px-4 pb-2 flex flex-wrap gap-1.5 shrink-0">
                 {[
@@ -285,7 +285,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               </div>
             )}
 
-            {/* Input */}
+            {}
             <div className="px-4 py-3 border-t border-neutral-200 shrink-0">
               <div className="flex gap-2 items-end">
                 <textarea
@@ -317,7 +317,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           </>
         )}
 
-        {/* Restyle tab */}
+        {}
         {tab === 'restyle' && (
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
             {!videoId ? (

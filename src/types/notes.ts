@@ -44,7 +44,7 @@ export interface SavedNoteRecord {
   noteStyle?: NoteSynthesisStyle;
   savedAt: string;
   notes: VideoNotes;
-  /** Real duration of the source video in seconds, when known. */
+  
   durationSeconds?: number;
 }
 

@@ -30,21 +30,20 @@ class User(Base):
   created_at = Column(TIMESTAMP(timezone = True) , nullable = False , server_default = text('now()'))
   phone_number = Column(String , nullable = True, unique=True, index=True)
 
-  # email verification — account is only created after OTP confirmed
+                                                                    
   email_verified = Column(Boolean, nullable = False, server_default = text('true'))
 
-  # security
+            
   failed_login_attempts = Column(Integer, nullable = False, server_default = text('0'))
 
-  # last known location, updated at login when the browser grants permission
+                                                                            
   last_latitude = Column(Float, nullable = True)
   last_longitude = Column(Float, nullable = True)
   last_device_name = Column(String, nullable = True)
 
-  # password reset
+                  
   reset_otp_hash = Column(String, nullable = True)
   reset_otp_expires_at = Column(TIMESTAMP(timezone = True), nullable = True)
-
 
 class UserSession(Base):
   __tablename__ = "user_sessions"
@@ -71,7 +70,6 @@ class Video(Base):
     title = Column(String, nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), nullable=False,
                         server_default=text("now()"))
-
 
 class Note(Base):
     __tablename__ = "notes"

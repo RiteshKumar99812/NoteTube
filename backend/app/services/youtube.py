@@ -5,19 +5,16 @@ from youtube_transcript_api import (
     VideoUnavailable,
 )
 
-
 class TranscriptError(Exception):
     def __init__(self, status_code: int, message: str):
         self.status_code = status_code
         self.message = message
-
 
 def format_ts(seconds: float) -> str:
     s = int(seconds)
     h, rem = divmod(s, 3600)
     m, sec = divmod(rem, 60)
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m:02d}:{sec:02d}"
-
 
 def _fetch_segments(video_id: str):
     """Fetch raw transcript segments. Raises TranscriptError on failure."""
@@ -33,7 +30,6 @@ def _fetch_segments(video_id: str):
     except Exception as e:
         raise TranscriptError(502, f"Could not fetch transcript: {e}")
 
-
 def get_video_info(video_id: str) -> dict:
     """Return basic video metadata without building the full transcript text.
     Returns: { duration_seconds: int }
@@ -43,7 +39,6 @@ def get_video_info(video_id: str) -> dict:
         return {"duration_seconds": 0}
     last = segments[-1]
     return {"duration_seconds": int(last.start + last.duration)}
-
 
 def get_transcript(
     video_id: str,
@@ -63,7 +58,7 @@ def get_transcript(
         last = segments[-1]
         full_duration = int(last.start + last.duration)
 
-    # Apply time-range filter
+                             
     if start_seconds is not None or end_seconds is not None:
         s_start = start_seconds or 0
         s_end   = end_seconds   or full_duration

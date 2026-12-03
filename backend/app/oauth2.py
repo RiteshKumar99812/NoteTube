@@ -12,7 +12,6 @@ SECRET_KEY = settings.secret_key
 ALGORITHM = settings.algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
-
 def create_access_token(data: dict):
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -20,7 +19,6 @@ def create_access_token(data: dict):
 
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
-
 
 def verify_access_token(token: str, credentials_exception):
     try:
@@ -36,7 +34,6 @@ def verify_access_token(token: str, credentials_exception):
 
     return token_data
 
-
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(database.get_db)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -45,8 +42,8 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     )
     token_datas = verify_access_token(token, credentials_exception)
 
-    # The token is only valid while its session is alive. A login from
-    # another device revokes this session, which logs the old device out.
+                                                                      
+                                                                         
     session = (
         db.query(models.UserSession)
         .filter(models.UserSession.token_id == token_datas.token_id)
@@ -59,7 +56,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
             headers={'WWW-Authenticate': "Bearer"},
         )
 
-    # touch last activity
+                         
     session.last_active_at = datetime.now(timezone.utc)
     db.commit()
 

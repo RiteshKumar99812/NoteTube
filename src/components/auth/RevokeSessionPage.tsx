@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, Loader } from 'lucide-react';
 
-/**
- * Handles the /revoke-session?secret=xxx deep link from security alert emails.
- * The actual revocation is done server-side by the GET /revoke-session endpoint
- * which returns an HTML page. This component just redirects there so the
- * backend handles it, then brings the user back to the app.
- */
+
 export const RevokeSessionPage: React.FC = () => {
   const [status, setStatus] = useState<'loading' | 'done' | 'error'>('loading');
   const [message, setMessage] = useState('');
@@ -24,7 +19,7 @@ export const RevokeSessionPage: React.FC = () => {
     const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
     fetch(`${API_BASE}/revoke-session?secret=${encodeURIComponent(secret)}`)
       .then(async (res) => {
-        // The backend returns HTML — we just check if it succeeded
+        
         if (res.ok) {
           setStatus('done');
           setMessage('That session has been signed out. If you don\'t recognise this activity, please change your password.');

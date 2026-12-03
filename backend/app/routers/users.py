@@ -20,33 +20,29 @@ from ..services.email import send_otp_email
 router = APIRouter(prefix="/users", tags=["Users"])
 limiter = Limiter(key_func=get_remote_address)
 
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
+                                                                             
+         
+                                                                             
 
 def _norm_phone(phone: str) -> str:
     return phone.replace(" ", "").replace("-", "")
 
-
 def _make_otp() -> str:
     return "".join(random.choices(string.digits, k=6))
-
 
 def _hash_otp(otp: str) -> str:
     return hashlib.sha256(otp.encode()).hexdigest()
 
-
-# ---------------------------------------------------------------------------
-# 1. Register — saves ONLY to pending_signups, emails OTP
-# ---------------------------------------------------------------------------
+                                                                             
+                                                         
+                                                                             
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 @limiter.limit("5/minute")
 def create_user(request: Request, user: schemas.UserCreate, db: Session = Depends(get_db)):
     phone = _norm_phone(user.phone_number)
 
-    # Check real users table
+                            
     if db.query(models.User).filter(models.User.email == user.email).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail="An account with this email already exists.")
@@ -57,13 +53,13 @@ def create_user(request: Request, user: schemas.UserCreate, db: Session = Depend
     otp = _make_otp()
     now = datetime.now(timezone.utc)
 
-    # Upsert into pending_signups (replace if already pending)
+                                                              
     pending = db.query(models.PendingSignup).filter(
         models.PendingSignup.email == user.email
     ).first()
 
     if pending:
-        # Resend: update OTP and credentials
+                                            
         pending.hashed_password = utils.Hash(user.password)
         pending.name = user.name
         pending.phone_number = phone
@@ -71,7 +67,7 @@ def create_user(request: Request, user: schemas.UserCreate, db: Session = Depend
         pending.otp_expires_at = now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
         pending.otp_last_sent_at = now
     else:
-        # Check pending table for duplicate phone too
+                                                     
         if db.query(models.PendingSignup).filter(
             models.PendingSignup.phone_number == phone
         ).first():
@@ -99,10 +95,9 @@ def create_user(request: Request, user: schemas.UserCreate, db: Session = Depend
     send_otp_email(user.email, otp)
     return {"message": "Verification code sent to your email.", "email": user.email}
 
-
-# ---------------------------------------------------------------------------
-# 2. Resend OTP
-# ---------------------------------------------------------------------------
+                                                                             
+               
+                                                                             
 
 @router.post("/resend-otp", status_code=status.HTTP_200_OK)
 def resend_otp(req: schemas.OtpRequest, db: Session = Depends(get_db)):
@@ -111,7 +106,7 @@ def resend_otp(req: schemas.OtpRequest, db: Session = Depends(get_db)):
     ).first()
 
     if not pending:
-        # Also handle verified users who somehow land here
+                                                          
         return {"message": "If that email is pending verification, a code has been sent."}
 
     now = datetime.now(timezone.utc)
@@ -136,10 +131,9 @@ def resend_otp(req: schemas.OtpRequest, db: Session = Depends(get_db)):
     send_otp_email(pending.email, otp)
     return {"message": "If that email is pending verification, a code has been sent."}
 
-
-# ---------------------------------------------------------------------------
-# 3. Verify OTP → create real user account
-# ---------------------------------------------------------------------------
+                                                                             
+                                          
+                                                                             
 
 @router.post("/verify-email", status_code=status.HTTP_200_OK)
 def verify_email(req: schemas.OtpVerify, db: Session = Depends(get_db)):
@@ -148,7 +142,7 @@ def verify_email(req: schemas.OtpVerify, db: Session = Depends(get_db)):
     ).first()
 
     if not pending:
-        # Already verified?
+                           
         if db.query(models.User).filter(models.User.email == req.email).first():
             return {"message": "Email already verified. Please sign in."}
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
@@ -165,8 +159,8 @@ def verify_email(req: schemas.OtpVerify, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail="Invalid code. Please try again.")
 
-    # Move from pending to real users
-    # Double-check uniqueness one more time (edge case: parallel signups)
+                                     
+                                                                         
     if db.query(models.User).filter(models.User.email == pending.email).first():
         db.delete(pending)
         db.commit()
@@ -192,10 +186,9 @@ def verify_email(req: schemas.OtpVerify, db: Session = Depends(get_db)):
 
     return {"message": "Email verified successfully."}
 
-
-# ---------------------------------------------------------------------------
-# 4. Profile and sessions
-# ---------------------------------------------------------------------------
+                                                                             
+                         
+                                                                             
 
 @router.get("/{id}", response_model=schemas.UserOut)
 def get_user(
@@ -209,11 +202,9 @@ def get_user(
                             detail=f"User {id} not found.")
     return user
 
-
 @router.get("/me/profile", response_model=schemas.UserOut)
 def get_my_profile(current_user: models.User = Depends(oauth2.get_current_user)):
     return current_user
-
 
 @router.get("/me/sessions")
 def get_my_sessions(
@@ -255,16 +246,15 @@ def get_my_sessions(
         for s in sessions
     ]
 
-
-# ---------------------------------------------------------------------------
-# Password reset
-# ---------------------------------------------------------------------------
+                                                                             
+                
+                                                                             
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
 @limiter.limit("3/minute")
 def forgot_password(request: Request, req: schemas.ForgotPasswordRequest, db: Session = Depends(get_db)):
     user = db.query(models.User).filter(models.User.email == req.email).first()
-    # Always return same response to prevent email enumeration
+                                                              
     if not user:
         return {"message": "If that email exists, a reset code has been sent."}
 
@@ -276,7 +266,6 @@ def forgot_password(request: Request, req: schemas.ForgotPasswordRequest, db: Se
 
     send_otp_email(user.email, otp)
     return {"message": "If that email exists, a reset code has been sent."}
-
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
 def reset_password(req: schemas.ResetPasswordRequest, db: Session = Depends(get_db)):
@@ -303,17 +292,16 @@ def reset_password(req: schemas.ResetPasswordRequest, db: Session = Depends(get_
     user.password = utils.Hash(req.new_password)
     user.reset_otp_hash = None
     user.reset_otp_expires_at = None
-    # Revoke all sessions so old devices are logged out
+                                                       
     db.query(models.UserSession).filter(
         models.UserSession.user_id == user.id,
     ).update({"revoked": True, "revoked_reason": "password_reset"}, synchronize_session=False)
     db.commit()
     return {"message": "Password updated. Please sign in with your new password."}
 
-
-# ---------------------------------------------------------------------------
-# Server-side note history
-# ---------------------------------------------------------------------------
+                                                                             
+                          
+                                                                             
 
 @router.get("/me/notes")
 def get_my_notes(
@@ -342,7 +330,6 @@ def get_my_notes(
         }
         for n in notes
     ]
-
 
 @router.delete("/me/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_my_note(

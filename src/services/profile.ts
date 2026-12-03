@@ -4,7 +4,7 @@ export interface UserProfile {
   role: string;
   institution: string;
   defaultExport: 'pdf' | 'md';
-  avatarDataUrl: string | null; // base64 image
+  avatarDataUrl: string | null; 
 }
 
 const PROFILE_KEY_PREFIX = 'notetube_profile_v1_';
@@ -18,7 +18,7 @@ export function getProfile(email: string): UserProfile {
     const raw = localStorage.getItem(profileKey(email));
     if (raw) return JSON.parse(raw) as UserProfile;
   } catch {}
-  // Default for new users
+  
   return {
     name: '',
     email,

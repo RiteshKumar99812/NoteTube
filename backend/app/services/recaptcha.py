@@ -7,7 +7,6 @@ import httpx
 
 from ..config import settings
 
-
 async def verify_recaptcha(token: str | None) -> bool:
     """Verify a reCAPTCHA token with Google. Returns True when
     reCAPTCHA is not configured (feature disabled)."""
@@ -25,7 +24,6 @@ async def verify_recaptcha(token: str | None) -> bool:
             return bool(res.json().get("success"))
     except Exception:
         return False
-
 
 def recaptcha_enabled() -> bool:
     return bool(settings.RECAPTCHA_SECRET)

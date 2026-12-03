@@ -20,7 +20,6 @@ from ..services.geocode import reverse_geocode
 router = APIRouter(tags=["authentication"])
 limiter = Limiter(key_func=get_remote_address)
 
-
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -30,10 +29,8 @@ class LoginRequest(BaseModel):
     longitude: float | None = None
     recaptcha_token: str | None = None
 
-
 def _norm_phone(p: str) -> str:
     return p.replace(" ", "").replace("-", "")
-
 
 async def _do_login(
     identifier: str,
@@ -68,16 +65,16 @@ async def _do_login(
 
     user.failed_login_attempts = 0
 
-    # Check if there were existing active sessions (new-device scenario)
+                                                                        
     had_existing_session = db.query(models.UserSession).filter(
         models.UserSession.user_id == user.id,
-        models.UserSession.revoked == False,  # noqa: E712
+        models.UserSession.revoked == False,              
     ).first() is not None
 
-    # Revoke all existing sessions
+                                  
     db.query(models.UserSession).filter(
         models.UserSession.user_id == user.id,
-        models.UserSession.revoked == False,  # noqa: E712
+        models.UserSession.revoked == False,              
     ).update(
         {"revoked": True, "revoked_reason": "signed_in_elsewhere"},
         synchronize_session=False,
@@ -92,7 +89,7 @@ async def _do_login(
     if longitude is not None:
         user.last_longitude = longitude
 
-    # Reverse geocode for the alert email
+                                         
     location_str = "Unknown location"
     if latitude is not None and longitude is not None:
         location_str = await reverse_geocode(latitude, longitude)
@@ -114,7 +111,7 @@ async def _do_login(
     db.commit()
     db.refresh(session)
 
-    # Send new-device security alert email (async, don't block login)
+                                                                     
     if had_existing_session:
         try:
             revoke_url = f"{settings.FRONTEND_URL}/revoke-session?secret={revoke_secret}"
@@ -127,7 +124,7 @@ async def _do_login(
                 revoke_url=revoke_url,
             )
         except Exception:
-            pass  # Never block login over an alert email failure
+            pass                                                 
 
     access_token = oauth2.create_access_token(
         data={"user_id": user.id, "token_id": token_id}
@@ -142,10 +139,9 @@ async def _do_login(
         "requires_captcha": False,
     }
 
-
-# ---------------------------------------------------------------------------
-# OAuth2 form endpoint (Swagger / simple clients)
-# ---------------------------------------------------------------------------
+                                                                             
+                                                 
+                                                                             
 
 @router.post("/login", response_model=schemas.Token)
 @limiter.limit("10/minute")
@@ -177,10 +173,9 @@ async def login_form(
         latitude=None, longitude=None,
     )
 
-
-# ---------------------------------------------------------------------------
-# Rich JSON endpoint (React frontend)
-# ---------------------------------------------------------------------------
+                                                                             
+                                     
+                                                                             
 
 @router.post("/login/client", response_model=schemas.Token)
 @limiter.limit("10/minute")
@@ -215,10 +210,9 @@ async def login_client(
         longitude=body.longitude,
     )
 
-
-# ---------------------------------------------------------------------------
-# "Wasn't me" revoke endpoint — linked from the security alert email
-# ---------------------------------------------------------------------------
+                                                                             
+                                                                    
+                                                                             
 
 @router.get("/revoke-session")
 def revoke_session_by_secret(secret: str, db: Session = Depends(get_db)):
@@ -240,7 +234,6 @@ def revoke_session_by_secret(secret: str, db: Session = Depends(get_db)):
         "Done. That session has been signed out. If you don't recognise this activity, change your password.",
         success=True,
     ))
-
 
 def _revoke_html(message: str, success: bool) -> str:
     color = "#16a34a" if success else "#dc2626"

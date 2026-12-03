@@ -100,12 +100,12 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
     }
 
     if (mode === 'signup') {
-      // signup succeeded — show OTP verification
+      
       setPendingVerificationEmail(email.trim());
       return;
     }
 
-    // login succeeded — submitResult has name/email/phone
+    
     const loginResult = submitResult as { ok: true; name?: string; email?: string; phone?: string };
     triggerTransitionLogin(
       loginResult.name || name.trim() || email.split('@')[0],
@@ -154,7 +154,7 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
       <LocationGate
         onGranted={() => {
           setShowLocationGate(false);
-          // Re-submit — location will be fetched fresh inside login()
+          
           handleSubmit(new Event('submit') as unknown as React.FormEvent);
         }}
       />
@@ -208,7 +208,7 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 relative z-10">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
-          {/* Left side — marketing */}
+          {}
           <div className="lg:col-span-7 space-y-5 text-left">
             <div>
               <span className="text-xs font-bold tracking-wider uppercase text-red-600 block mb-1.5">Lecture Study Studio</span>
@@ -258,7 +258,7 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
             </div>
           </div>
 
-          {/* Right side — auth form */}
+          {}
           <div className="lg:col-span-5 w-full">
             <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-7 shadow-sm relative overflow-hidden">
               <>
