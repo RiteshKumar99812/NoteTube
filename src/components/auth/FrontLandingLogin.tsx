@@ -1,9 +1,13 @@
 import { login, signup, clearToken } from '../../services/auth';
+import { OtpVerifyScreen } from './OtpVerifyScreen';
+import { LocationGate } from './LocationGate';
+import { ForgotPasswordFlow } from './ForgotPasswordFlow';
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, CheckCircle2, BookOpen, Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, BookOpen, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { friendlyError } from '../../utils/errors';
 
 interface FrontLandingLoginProps {
-  onLogin: (name: string, email: string) => void;
+  onLogin: (name: string, email: string, phone?: string) => void;
 }
 
 const TYPEWRITER_PHRASES = [
@@ -18,19 +22,18 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [showLocationGate, setShowLocationGate] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [displayText, setDisplayText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [transitionStep, setTransitionStep] = useState(0);
-  const [progressPercent, setProgressPercent] = useState(15);
-  const [loggedInName, setLoggedInName] = useState('');
 
   // Clear any stale auth state on mount
   useEffect(() => {
@@ -63,39 +66,51 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
     return () => clearTimeout(timeout);
   }, [displayText, isDeleting, phraseIndex]);
 
-  const triggerTransitionLogin = (targetName: string, targetEmail: string) => {
-    setLoggedInName(targetName);
-    setIsTransitioning(true);
-    setTransitionStep(0);
-    setProgressPercent(25);
-
-    setTimeout(() => { setTransitionStep(1); setProgressPercent(65); }, 750);
-    setTimeout(() => { setTransitionStep(2); setProgressPercent(100); }, 1500);
-    setTimeout(() => { onLogin(targetName, targetEmail); }, 2400);
+  const triggerTransitionLogin = (targetName: string, targetEmail: string, targetPhone?: string) => {
+    // Login already succeeded at this point — go straight in, no fake delay
+    onLogin(targetName, targetEmail, targetPhone);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isTransitioning || isSubmitting) return;
+    if (isSubmitting) return;
 
     setAuthError(null);
     setIsSubmitting(true);
 
-    const result =
+    const submitResult =
       mode === 'signup'
-        ? await signup(name.trim() || email.split('@')[0], email.trim(), password)
+        ? await signup(name.trim() || email.split('@')[0], email.trim(), password, phone.trim())
         : await login(email.trim(), password);
 
     setIsSubmitting(false);
 
-    if (!result.ok) {
-      setAuthError(result.error);
+    if (!submitResult.ok) {
+      if ('needsLocation' in submitResult && submitResult.needsLocation) {
+        setIsSubmitting(false);
+        setShowLocationGate(true);
+        return;
+      }
+      if ('needsVerification' in submitResult && submitResult.needsVerification) {
+        setPendingVerificationEmail(email.trim());
+        return;
+      }
+      setAuthError(friendlyError(submitResult.error || 'Something went wrong.'));
       return;
     }
 
+    if (mode === 'signup') {
+      // signup succeeded — show OTP verification
+      setPendingVerificationEmail(email.trim());
+      return;
+    }
+
+    // login succeeded — submitResult has name/email/phone
+    const loginResult = submitResult as { ok: true; name?: string; email?: string; phone?: string };
     triggerTransitionLogin(
-      result.name || name.trim() || email.split('@')[0],
-      result.email || email.trim()
+      loginResult.name || name.trim() || email.split('@')[0],
+      loginResult.email || email.trim(),
+      loginResult.phone
     );
   };
 
@@ -104,8 +119,75 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
     setAuthError(null);
     setName('');
     setEmail('');
+    setPhone('');
     setPassword('');
   };
+
+  if (showForgotPassword) {
+    return (
+      <div className="min-h-screen flex flex-col justify-between bg-[#ECEEF2]">
+        <header className="w-full bg-white border-b border-neutral-200 px-6 sm:px-10 py-4 flex items-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white">
+              <svg className="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" /></svg>
+            </div>
+            <span className="font-editorial text-2xl font-bold text-neutral-900">NoteTube</span>
+          </div>
+        </header>
+        <main className="flex-1 flex items-center justify-center px-4 py-10">
+          <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-7 shadow-sm w-full max-w-sm">
+            <ForgotPasswordFlow
+              onBack={() => setShowForgotPassword(false)}
+              onDone={() => { setShowForgotPassword(false); setMode('login'); }}
+            />
+          </div>
+        </main>
+        <footer className="w-full bg-white border-t border-neutral-200 py-4 px-6 text-center text-xs text-neutral-500">
+          NoteTube • Free Video Lecture Notes &amp; Quizzes
+        </footer>
+      </div>
+    );
+  }
+
+  if (showLocationGate) {
+    return (
+      <LocationGate
+        onGranted={() => {
+          setShowLocationGate(false);
+          // Re-submit — location will be fetched fresh inside login()
+          handleSubmit(new Event('submit') as unknown as React.FormEvent);
+        }}
+      />
+    );
+  }
+
+  if (pendingVerificationEmail) {
+    return (
+      <div className="min-h-screen flex flex-col justify-between bg-[#ECEEF2] text-[#0F172A] relative overflow-hidden">
+        <header className="w-full bg-white border-b border-neutral-200 px-6 sm:px-10 py-4 flex items-center z-10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-red-600 flex items-center justify-center text-white shadow-xs">
+              <svg className="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z" />
+              </svg>
+            </div>
+            <span className="font-editorial text-2xl font-bold text-neutral-900 tracking-tight leading-none">NoteTube</span>
+          </div>
+        </header>
+        <main className="flex-1 flex items-center justify-center px-4 py-10">
+          <OtpVerifyScreen
+            email={pendingVerificationEmail}
+            password={password}
+            onVerified={(name, email, phone) => triggerTransitionLogin(name, email, phone)}
+            onBack={() => { setPendingVerificationEmail(null); setAuthError(null); }}
+          />
+        </main>
+        <footer className="w-full bg-white border-t border-neutral-200 py-4 px-6 text-center text-xs text-neutral-500">
+          <span>NoteTube • Free Video Lecture Notes &amp; Quizzes</span>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#ECEEF2] text-[#0F172A] relative overflow-hidden">
@@ -179,33 +261,7 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
           {/* Right side — auth form */}
           <div className="lg:col-span-5 w-full">
             <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-7 shadow-sm relative overflow-hidden">
-              {isTransitioning ? (
-                <div className="py-8 px-2 text-center space-y-5 animate-in fade-in duration-300">
-                  <div className="relative w-16 h-16 mx-auto">
-                    <svg className="w-16 h-16 animate-spin text-red-600" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-                      <path className="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center font-bold text-xs text-neutral-900">{progressPercent}%</div>
-                  </div>
-                  <div>
-                    <h3 className="font-editorial text-xl font-bold text-neutral-900">Welcome, {loggedInName}!</h3>
-                    <p className="text-xs text-neutral-500 mt-1.5">
-                      {transitionStep === 0 && 'Verifying credentials...'}
-                      {transitionStep === 1 && 'Loading your workspace...'}
-                      {transitionStep === 2 && 'Almost ready...'}
-                    </p>
-                  </div>
-                  <div className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden border border-neutral-200">
-                    <div className="bg-red-600 h-2 rounded-full transition-all duration-500 ease-out" style={{ width: `${progressPercent}%` }} />
-                  </div>
-                  <div className="flex items-center justify-center gap-1.5 text-xs text-neutral-400">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Preparing your study workspace</span>
-                  </div>
-                </div>
-              ) : (
-                <>
+              <>
                   <div className="text-center mb-5">
                     <div className="w-11 h-11 rounded-2xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
                       <BookOpen className="w-5 h-5" />
@@ -234,17 +290,38 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
                     )}
 
                     <div>
-                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Email Address</label>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                        {mode === 'login' ? 'Email or Phone Number' : 'Email Address'}
+                      </label>
                       <input
-                        type="email"
+                        type={mode === 'login' ? 'text' : 'email'}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        autoComplete={mode === 'login' ? 'email' : 'off'}
+                        placeholder={mode === 'login' ? 'name@example.com or +91...' : 'name@example.com'}
+                        autoComplete={mode === 'login' ? 'username' : 'off'}
                         className="w-full px-3.5 py-2.5 text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:outline-none focus:border-neutral-900 focus:bg-white transition-all text-neutral-900 font-medium"
                         required
                       />
                     </div>
+
+                    {mode === 'signup' && (
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                          Phone Number
+                        </label>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+91 98765 43210"
+                          autoComplete="tel"
+                          className="w-full px-3.5 py-2.5 text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:outline-none focus:border-neutral-900 focus:bg-white transition-all text-neutral-900 font-medium"
+                          required
+                          pattern="^\+?[0-9\s\-]{7,16}$"
+                          title="Enter a valid phone number (7-16 digits, optional + prefix)"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-xs font-semibold text-neutral-700 mb-1">Password</label>
@@ -292,19 +369,27 @@ export const FrontLandingLogin: React.FC<FrontLandingLoginProps> = ({ onLogin })
                     </button>
                   </form>
 
-                  <div className="mt-4 text-center">
+                  <div className="mt-4 text-center space-y-2">
                     <button
                       type="button"
                       onClick={switchMode}
-                      className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
+                      className="text-xs text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer block w-full"
                     >
                       {mode === 'login'
                         ? <>Don't have an account? <span className="font-bold text-neutral-900">Create one free</span></>
                         : <>Already have an account? <span className="font-bold text-neutral-900">Sign in</span></>}
                     </button>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotPassword(true)}
+                        className="text-xs text-neutral-400 hover:text-red-600 transition-colors cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
                   </div>
                 </>
-              )}
             </div>
           </div>
 

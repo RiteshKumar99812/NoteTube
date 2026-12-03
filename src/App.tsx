@@ -1,6 +1,6 @@
-import { clearToken } from './services/auth';
-import { useState, useEffect, useMemo } from 'react';
-import { Navbar } from './components/Navbar';
+import { clearToken, isSessionValid, getLocation } from './services/auth';
+import { friendlyError } from './utils/errors';
+import { useState, useEffect, useMemo } from 'react';import { Navbar } from './components/Navbar';
 import { HeroInput } from './components/HeroInput';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { ErrorBanner } from './components/ErrorBanner';
@@ -13,7 +13,6 @@ import { UserProfileModal } from './components/profile/UserProfileModal';
 import type { VideoNotes, SavedNoteRecord, LecturePlatform, NoteSynthesisStyle } from './types/notes';
 import { extractYouTubeVideoId, getYouTubeWatchUrl, extractLectureSource } from './utils/youtube';
 import {
-  generateNotesFromApi,
   generateMockNotes,
 } from './services/api';
 import {
@@ -35,10 +34,19 @@ import {
   Minimize2,
 } from 'lucide-react';
 import { FrontLandingLogin } from './components/auth/FrontLandingLogin';
+import { ChatPanel } from './components/chat/ChatPanel';
+import { RevokeSessionPage } from './components/auth/RevokeSessionPage';
 import { LogoutConfirmModal } from './components/auth/LogoutConfirmModal';
 
 export function App() {
-  const [user, setUser] = useState<{ name: string; email: string } | null>(() => {
+  // Handle the /revoke-session deep link from security alert emails
+  if (window.location.pathname === '/revoke-session') {
+    return <RevokeSessionPage />;
+  }
+
+  const [user, setUser] = useState<
+    { name: string; email: string; phone?: string; latitude?: number; longitude?: number } | null
+  >(() => {
     try {
       const saved = sessionStorage.getItem('notetube_user');
       return saved ? JSON.parse(saved) : null;
@@ -49,6 +57,7 @@ export function App() {
 
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState<boolean>(false);
   const [isDemoModeActive, setIsDemoModeActive] = useState<boolean>(false);
+  const [forcedLogoutReason, setForcedLogoutReason] = useState<string | null>(null);
 
   const [urlInput, setUrlInput] = useState<string>('');
   const [activeNotes, setActiveNotes] = useState<VideoNotes | null>(null);
@@ -61,6 +70,9 @@ export function App() {
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isZenMode, setIsZenMode] = useState<boolean>(false);
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+  const [activeStartSeconds, setActiveStartSeconds] = useState<number | null>(null);
+  const [activeEndSeconds, setActiveEndSeconds] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'workspace' | 'library' | 'quiz' | 'timestamps'>('workspace');
   const [synthesisMode, setSynthesisMode] = useState<'academic' | 'executive' | 'revision'>('academic');
   const [librarySearch, setLibrarySearch] = useState<string>('');
@@ -90,16 +102,22 @@ export function App() {
     videoId: string,
     platform: LecturePlatform = 'youtube',
     style: NoteSynthesisStyle = 'full',
-    forceMock: boolean = false
+    forceMock: boolean = false,
+    startSeconds?: number,
+    endSeconds?: number,
   ) => {
     setApiError(null);
     setIsLoading(true);
     setActiveTab('workspace');
     setActivePlatform(platform);
     setSynthesisStyle(style);
+    setActiveVideoId(videoId);
+    setActiveStartSeconds(startSeconds ?? null);
+    setActiveEndSeconds(endSeconds ?? null);
 
-    try {
-      if (forceMock || platform !== 'youtube') {
+    // For non-YouTube or mock — use the old path
+    if (forceMock || platform !== 'youtube') {
+      try {
         const matchingSample = SAMPLE_NOTES.find((s) => s.videoId === videoId || s.platform === platform);
         if (matchingSample) {
           commitSuccessfulNotes(videoId, matchingSample.notes, platform, style);
@@ -107,36 +125,16 @@ export function App() {
         }
         const mockData = await generateMockNotes(videoId, 1000);
         commitSuccessfulNotes(videoId, mockData, platform, style);
-        return;
-      }
-
-      const { data, error } = await generateNotesFromApi(videoId);
-
-      if (error) {
-        setApiError({
-          title: error.isNetworkError ? 'Cannot reach backend' : `Error ${error.status ?? ''}`,
-          message: error.message,
-          pendingVideoId: videoId,
-          pendingPlatform: platform,
-        });
+      } catch (err) {
+        const message = friendlyError(err instanceof Error ? err.message : '');
+        setApiError({ title: 'Could not generate notes', message, pendingVideoId: videoId, pendingPlatform: platform });
         setIsLoading(false);
-        return;
       }
-
-      if (data) {
-        commitSuccessfulNotes(videoId, data, platform, style);
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      setApiError({
-        title: 'Note generation failed',
-        message,
-        pendingVideoId: videoId,
-        pendingPlatform: platform,
-      });
-    } finally {
-      setIsLoading(false);
+      return;
     }
+
+    // For YouTube — LoadingSkeleton handles the SSE stream and calls onDone/onError
+    // Just set loading state and active video; LoadingSkeleton takes it from here
   };
 
   const commitSuccessfulNotes = (
@@ -163,6 +161,7 @@ export function App() {
       noteStyle: style,
       savedAt: new Date().toISOString(),
       notes: enrichedNotes,
+      durationSeconds: notes.duration_seconds ?? undefined,
     };
     const updated = saveNoteRecord(record, user?.email);
     setSavedNotes(updated);
@@ -217,9 +216,16 @@ export function App() {
 
   const fontClass = tabFont === 'cursive' ? 'tab-font-cursive' : 'tab-font-normal';
 
-  const handleLogin = (name: string, email: string) => {
-    const newUser = { name, email };
+  const handleLogin = (name: string, email: string, phone?: string) => {
+    const newUser = { name, email, phone };
     setUser(newUser);
+    // Capture this device's location for the profile (permission was
+    // already granted during login)
+    getLocation().then((loc) => {
+      if (loc.ok) {
+        setUser((u) => (u ? { ...u, latitude: loc.latitude, longitude: loc.longitude } : u));
+      }
+    });
     setActiveNotes(null);
     setActiveVideoId(null);
     setUrlInput('');
@@ -241,6 +247,38 @@ export function App() {
       localStorage.removeItem('notetube_user');
     } catch {}
   };
+
+  // ---------------------------------------------------------------------
+  // Session watchdog: the backend revokes this session when the same
+  // account signs in from another device. Poll every 60s and on focus.
+  // ---------------------------------------------------------------------
+  useEffect(() => {
+    if (!user) return;
+
+    let cancelled = false;
+
+    const check = async () => {
+      const valid = await isSessionValid();
+      if (cancelled) return;
+      if (!valid) {
+        setForcedLogoutReason(
+          'You were signed out because your account was signed in from another device.'
+        );
+        handleLogout();
+      }
+    };
+
+    check();
+    const interval = setInterval(check, 60_000);
+    window.addEventListener('focus', check);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('focus', check);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.email]);
 
   const handleToggleDemoFiles = () => {
     const nextState = !isDemoModeActive;
@@ -301,7 +339,27 @@ export function App() {
   };
 
   if (!user) {
-    return <FrontLandingLogin onLogin={handleLogin} />;
+    return (
+    <div className="min-h-screen bg-[#FAFAF9]">
+      {forcedLogoutReason && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-white border border-amber-300 text-amber-900 text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg max-w-sm text-center">
+          {forcedLogoutReason}
+          <button
+            onClick={() => setForcedLogoutReason(null)}
+            className="ml-2 text-amber-600 hover:text-amber-800 font-bold cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      <FrontLandingLogin
+        onLogin={(name, email, phone) => {
+          setForcedLogoutReason(null);
+          handleLogin(name, email, phone);
+        }}
+      />
+    </div>
+  );
   }
 
   return (
@@ -316,6 +374,7 @@ export function App() {
         currentUser={user}
         onLogout={() => setIsLogoutConfirmOpen(true)}
         onOpenLogin={() => setUser(null)}
+        onOpenChat={() => setIsChatOpen(true)}
       />
 
       <div className="flex-1 flex w-full relative z-10">
@@ -459,7 +518,7 @@ export function App() {
                 urlInput={urlInput}
                 setUrlInput={setUrlInput}
                 detectedVideoId={detectedVideoId}
-                onGenerate={(id, plat, st) => handleGenerate(id, plat || 'youtube', st || synthesisStyle, false)}
+                onGenerate={(id, plat, st, mock, start, end) => handleGenerate(id, plat || 'youtube', st || synthesisStyle, mock ?? false, start, end)}
                 isLoading={isLoading}
                 synthesisStyle={synthesisStyle}
                 setSynthesisStyle={setSynthesisStyle}
@@ -482,7 +541,25 @@ export function App() {
                 />
               )}
 
-              {isLoading && <LoadingSkeleton />}
+              {isLoading && activeVideoId && (
+                <LoadingSkeleton
+                  videoId={activeVideoId}
+                  startSeconds={activeStartSeconds ?? undefined}
+                  endSeconds={activeEndSeconds ?? undefined}
+                  onDone={(notes) => {
+                    commitSuccessfulNotes(activeVideoId, notes, activePlatform, synthesisStyle);
+                  }}
+                  onError={(msg) => {
+                    setApiError({
+                      title: 'Could not generate notes',
+                      message: msg, // already passed through friendlyError in LoadingSkeleton
+                      pendingVideoId: activeVideoId,
+                      pendingPlatform: activePlatform,
+                    });
+                    setIsLoading(false);
+                  }}
+                />
+              )}
 
               {!isLoading && activeNotes && activeVideoId && (
                 <NotesWorkspace
@@ -494,6 +571,7 @@ export function App() {
                   initialStyle={synthesisStyle}
                   tabFont={tabFont}
                   setTabFont={setTabFont}
+                  onOpenChat={() => setIsChatOpen(true)}
                 />
               )}
             </>
@@ -722,7 +800,7 @@ export function App() {
       <UserProfileModal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
-        savedNotesCount={savedNotes.length}
+        savedNotes={savedNotes}
         currentUser={user!}
         onNameChange={(newName) => {
           if (user) {
@@ -737,6 +815,16 @@ export function App() {
         isOpen={isLogoutConfirmOpen}
         onClose={() => setIsLogoutConfirmOpen(false)}
         onConfirm={handleLogout}
+      />
+
+      <ChatPanel
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        videoId={activeVideoId}
+        notes={activeNotes}
+        onNotesRestyled={(newNotes) => {
+          setActiveNotes(newNotes);
+        }}
       />
 
       <Footer />

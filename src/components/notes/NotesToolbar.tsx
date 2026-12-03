@@ -7,10 +7,12 @@ import {
   BookmarkCheck,
   FileDown,
   Printer,
+  AlertCircle,
 } from 'lucide-react';
 import type { VideoNotes } from '../../types/notes';
 import { formatNotesToMarkdown, downloadMarkdownFile } from '../../utils/markdown';
 import { generateNotesPdf } from '../../utils/pdf';
+import { friendlyError } from '../../utils/errors';
 
 interface NotesToolbarProps {
   notes: VideoNotes;
@@ -25,6 +27,7 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [pdfGenerating, setPdfGenerating] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const handleCopyMarkdown = async () => {
     try {
@@ -49,10 +52,12 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
 
   const handleDownloadPdf = () => {
     setPdfGenerating(true);
+    setPdfError(null);
     try {
       generateNotesPdf(notes, videoId);
     } catch (err) {
-      console.error('Failed to generate PDF', err);
+      setPdfError(friendlyError(err instanceof Error ? err.message : 'Failed to generate PDF'));
+      setTimeout(() => setPdfError(null), 5000);
     } finally {
       setTimeout(() => setPdfGenerating(false), 800);
     }
@@ -63,14 +68,14 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
   };
 
   return (
-    <div className="sticky top-16 z-20 -mx-6 sm:-mx-10 lg:-mx-14 px-6 sm:px-10 lg:px-14 py-3 bg-white border-b border-neutral-200 flex flex-wrap items-center justify-between gap-3 no-print rounded-t-3xl transition-all">
-      <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-bold text-neutral-800 bg-neutral-100 px-3.5 py-1.5 rounded-full border border-neutral-200 shadow-2xs">
-          <BookmarkCheck className="w-3.5 h-3.5 text-red-600" />
-          <span>Note Saved to Vault</span>
-        </span>
-      </div>
-
+    <div className="sticky top-16 z-20 -mx-6 sm:-mx-10 lg:-mx-14 px-6 sm:px-10 lg:px-14 py-3 bg-white border-b border-neutral-200 no-print rounded-t-3xl transition-all">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 text-xs font-bold text-neutral-800 bg-neutral-100 px-3.5 py-1.5 rounded-full border border-neutral-200 shadow-2xs">
+            <BookmarkCheck className="w-3.5 h-3.5 text-red-600" />
+            <span>Note Saved to Vault</span>
+          </span>
+        </div>
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={handleDownloadPdf}
@@ -137,6 +142,14 @@ export const NotesToolbar: React.FC<NotesToolbarProps> = ({
           <span className="hidden sm:inline">New Video</span>
         </button>
       </div>
+      </div>
+
+      {pdfError && (
+        <div className="mt-2 flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          {pdfError}
+        </div>
+      )}
     </div>
   );
 };

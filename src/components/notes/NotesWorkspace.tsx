@@ -18,6 +18,7 @@ import {
   Check,
   CheckCircle2,
   Zap,
+  Bot,
 } from 'lucide-react';
 
 interface NotesWorkspaceProps {
@@ -29,6 +30,7 @@ interface NotesWorkspaceProps {
   initialStyle?: NoteSynthesisStyle;
   tabFont?: 'normal' | 'cursive';
   setTabFont?: (font: 'normal' | 'cursive') => void;
+  onOpenChat?: () => void;
 }
 
 export const NotesWorkspace: React.FC<NotesWorkspaceProps> = ({
@@ -40,6 +42,7 @@ export const NotesWorkspace: React.FC<NotesWorkspaceProps> = ({
   initialStyle = 'full',
   tabFont = 'normal',
   setTabFont,
+  onOpenChat,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const conceptsRef = useRef<HTMLDivElement>(null);
@@ -476,6 +479,18 @@ export const NotesWorkspace: React.FC<NotesWorkspaceProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Floating chat button */}
+      {onOpenChat && (
+        <button
+          onClick={onOpenChat}
+          className="fixed bottom-6 right-6 z-20 inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-bold shadow-xl transition-all duration-200 cursor-pointer no-print"
+          title="Ask AI about this lecture"
+        >
+          <Bot className="w-4 h-4 text-red-400" />
+          Ask AI
+        </button>
+      )}
     </article>
   );
 };

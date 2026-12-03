@@ -4,6 +4,7 @@ import {
   BookOpen,
   Menu,
   ChevronDown,
+  Bot,
   User,
   LogOut,
   LogIn,
@@ -20,6 +21,7 @@ interface NavbarProps {
   currentUser?: { name: string; email: string } | null;
   onLogout?: () => void;
   onOpenLogin: () => void;
+  onOpenChat?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -32,6 +34,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   onLogout,
   onOpenLogin,
+  onOpenChat,
 }) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -112,6 +115,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             )}
           </button>
+
+          {onOpenChat && (
+            <button
+              onClick={onOpenChat}
+              className="relative inline-flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-mono font-semibold text-neutral-900 bg-white hover:bg-neutral-50 border border-neutral-300 rounded-full transition-all duration-200 shadow-2xs cursor-pointer btn-spring"
+              title="Chat with your notes"
+            >
+              <Bot className="w-3.5 h-3.5 text-red-500" />
+              <span className="hidden xs:inline">Ask AI</span>
+            </button>
+          )}
 
           {currentUser ? (
             <div className="flex items-center gap-2">

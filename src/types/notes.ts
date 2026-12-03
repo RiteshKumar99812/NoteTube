@@ -29,6 +29,7 @@ export interface VideoNotes {
   title: string;
   tldr: string;
   platform?: LecturePlatform;
+  duration_seconds?: number;
   key_concepts: ConceptSection[];
   glossary: GlossaryItem[];
   revision_questions: QuizItem[];
@@ -43,10 +44,14 @@ export interface SavedNoteRecord {
   noteStyle?: NoteSynthesisStyle;
   savedAt: string;
   notes: VideoNotes;
+  /** Real duration of the source video in seconds, when known. */
+  durationSeconds?: number;
 }
 
 export interface GenerateNotesRequest {
   video_id: string;
   platform?: LecturePlatform;
   style?: NoteSynthesisStyle;
+  start_seconds?: number;
+  end_seconds?: number;
 }

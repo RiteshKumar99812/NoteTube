@@ -17,12 +17,16 @@ import {
 } from '../utils/youtube';
 import { SAMPLE_NOTES, type SampleVideoItem } from '../data/sampleNotes';
 import type { NoteSynthesisStyle, LecturePlatform } from '../types/notes';
+import { TimeRangePicker } from './TimeRangePicker';
+
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const LONG_VIDEO_THRESHOLD = 3 * 3600; // 3 hours
 
 interface HeroInputProps {
   urlInput: string;
   setUrlInput: (val: string) => void;
   detectedVideoId: string | null;
-  onGenerate: (videoId: string, platform?: LecturePlatform, style?: NoteSynthesisStyle) => void;
+  onGenerate: (videoId: string, platform?: LecturePlatform, style?: NoteSynthesisStyle, forceMock?: boolean, startSeconds?: number, endSeconds?: number) => void;
   isLoading: boolean;
   synthesisStyle?: NoteSynthesisStyle;
   setSynthesisStyle?: (style: NoteSynthesisStyle) => void;
@@ -46,6 +50,8 @@ export const HeroInput: React.FC<HeroInputProps> = ({
   const [pasteSuccess, setPasteSuccess] = useState(false);
   const [thumbError, setThumbError] = useState(false);
   const [localStyle, setLocalStyle] = useState<NoteSynthesisStyle>(synthesisStyle);
+  const [videoDuration, setVideoDuration] = useState<number | null>(null);
+  const [showRangePicker, setShowRangePicker] = useState(false);
 
   const fontClass = tabFont === 'cursive' ? 'tab-font-cursive' : 'tab-font-normal';
 
@@ -55,7 +61,25 @@ export const HeroInput: React.FC<HeroInputProps> = ({
 
   useEffect(() => {
     setThumbError(false);
+    setVideoDuration(null);
+    setShowRangePicker(false);
   }, [detectedVideoId, parsedSource?.id]);
+
+  // Fetch video duration when a YouTube video is detected
+  useEffect(() => {
+    const videoId = parsedSource?.platform === 'youtube' ? parsedSource.id : null;
+    if (!videoId) return;
+    let cancelled = false;
+    fetch(`${API_BASE}/api/video-info/${videoId}`)
+      .then(r => r.json())
+      .then(data => {
+        if (!cancelled && data.duration_seconds) {
+          setVideoDuration(data.duration_seconds);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [parsedSource?.id, parsedSource?.platform]);
 
   const effectiveStyle = synthesisStyle || localStyle;
 
@@ -84,9 +108,34 @@ export const HeroInput: React.FC<HeroInputProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const source = parsedSource || extractLectureSource(urlInput);
-    if (source && !isLoading) {
-      onGenerate(source.id, source.platform, effectiveStyle);
+    if (!source || isLoading) return;
+
+    // If YouTube video is long and picker not yet shown, show it first
+    if (
+      source.platform === 'youtube' &&
+      videoDuration !== null &&
+      videoDuration > LONG_VIDEO_THRESHOLD &&
+      !showRangePicker
+    ) {
+      setShowRangePicker(true);
+      return;
     }
+
+    onGenerate(source.id, source.platform, effectiveStyle);
+  };
+
+  const handleRangeConfirm = (startSeconds: number, endSeconds: number) => {
+    const source = parsedSource || extractLectureSource(urlInput);
+    if (!source) return;
+    setShowRangePicker(false);
+    onGenerate(source.id, source.platform, effectiveStyle, false, startSeconds, endSeconds);
+  };
+
+  const handleRangeSkip = () => {
+    const source = parsedSource || extractLectureSource(urlInput);
+    if (!source) return;
+    setShowRangePicker(false);
+    onGenerate(source.id, source.platform, effectiveStyle);
   };
 
   const isInvalidUrl = urlInput.trim().length > 0 && !parsedSource && !detectedVideoId;
@@ -305,6 +354,29 @@ export const HeroInput: React.FC<HeroInputProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Duration badge — shown below the video card */}
+      {parsedSource && videoDuration !== null && (
+        <div className={`mt-2 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full border
+          ${videoDuration > LONG_VIDEO_THRESHOLD
+            ? 'bg-amber-50 border-amber-200 text-amber-800'
+            : 'bg-neutral-50 border-neutral-200 text-neutral-600'}`}>
+          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          {Math.floor(videoDuration / 3600) > 0
+            ? `${Math.floor(videoDuration / 3600)}h ${Math.floor((videoDuration % 3600) / 60)}m`
+            : `${Math.floor(videoDuration / 60)}m`}
+          {videoDuration > LONG_VIDEO_THRESHOLD && " — you'll be asked to pick a section"}
+        </div>
+      )}
+
+      {/* Time range picker for long videos */}
+      {showRangePicker && videoDuration !== null && (
+        <TimeRangePicker
+          durationSeconds={videoDuration}
+          onConfirm={handleRangeConfirm}
+          onSkip={handleRangeSkip}
+        />
       )}
 
       {showDemoSection && onSelectSample && (

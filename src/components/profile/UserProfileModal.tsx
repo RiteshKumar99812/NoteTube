@@ -1,22 +1,78 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Award, BookOpen, Clock, CheckCircle2, Save, Camera, Trash2 } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { X, Award, BookOpen, Clock, CheckCircle2, Save, Camera, Trash2, Phone, Laptop, MapPin } from 'lucide-react';
 import { getProfile, saveProfile, type UserProfile } from '../../services/profile';
+import type { SavedNoteRecord } from '../../types/notes';
+import { getDeviceName, getToken } from '../../services/auth';
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
-  savedNotesCount: number;
-  currentUser: { name: string; email: string };
+  savedNotes: SavedNoteRecord[];
+  currentUser: { name: string; email: string; phone?: string; latitude?: number; longitude?: number };
   onNameChange?: (newName: string) => void;
+}
+
+function formatDuration(totalSeconds: number): string {
+  if (totalSeconds <= 0) return '0 min';
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.round((totalSeconds % 3600) / 60);
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${Math.max(minutes, 1)} min`;
+}
+
+/** Fallback duration: end of the last timestamped concept, if no backend duration. */
+function estimateDuration(record: SavedNoteRecord): number {
+  if (record.durationSeconds && record.durationSeconds > 0) return record.durationSeconds;
+  if (record.notes.duration_seconds && record.notes.duration_seconds > 0) {
+    return record.notes.duration_seconds;
+  }
+  const stamps = (record.notes.key_concepts || [])
+    .map((c) => c.timestamp || '')
+    .filter(Boolean);
+  const toSeconds = (ts: string) => {
+    const parts = ts.split(':').map((p) => parseInt(p, 10) || 0);
+    return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : (parts[0] || 0) * 60 + (parts[1] || 0);
+  };
+  return stamps.length ? toSeconds(stamps[stamps.length - 1]) : 0;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   isOpen,
   onClose,
-  savedNotesCount,
+  savedNotes,
   currentUser,
   onNameChange,
 }) => {
+  const savedNotesCount = savedNotes.length;
+  const totalStudySeconds = useMemo(
+    () => savedNotes.reduce((sum, r) => sum + estimateDuration(r), 0),
+    [savedNotes]
+  );
+  const quizCount = useMemo(
+    () => savedNotes.reduce((sum, r) => sum + (r.notes.revision_questions?.length || 0), 0),
+    [savedNotes]
+  );
+
+  // Device information
+  const [deviceName] = useState(() => getDeviceName());
+  const [sessions, setSessions] = useState<
+    { id: number; device_name: string | null; created_at: string | null; is_current: boolean; revoked: boolean }[]
+  >([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const token = getToken();
+    if (!token) return;
+    const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+    fetch(`${API_BASE}/users/me/sessions`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) setSessions(data);
+      })
+      .catch(() => {});
+  }, [isOpen]);
   const [profile, setProfile] = useState<UserProfile>(() => getProfile(currentUser.email));
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -136,6 +192,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 {profile.name || currentUser.name || 'Your Profile'}
               </h3>
               <p className="text-xs text-neutral-500 mt-0.5">{currentUser.email}</p>
+              {currentUser.phone && (
+                <p className="text-xs text-neutral-500 mt-0.5 flex items-center gap-1">
+                  <Phone className="w-3 h-3" />
+                  {currentUser.phone}
+                </p>
+              )}
             </div>
           </div>
 
@@ -179,14 +241,42 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
           <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-200">
             <Clock className="w-4 h-4 text-[#0F766E] mx-auto mb-1" />
-            <span className="text-lg font-bold text-neutral-900 block leading-tight">{savedNotesCount * 14} min</span>
+            <span className="text-lg font-bold text-neutral-900 block leading-tight">{formatDuration(totalStudySeconds)}</span>
             <span className="text-xs text-neutral-500 block mt-0.5">Study Time</span>
           </div>
           <div className="bg-neutral-50 p-3 rounded-2xl border border-neutral-200">
             <Award className="w-4 h-4 text-[#D97706] mx-auto mb-1" />
-            <span className="text-lg font-bold text-neutral-900 block leading-tight">{savedNotesCount * 4}</span>
+            <span className="text-lg font-bold text-neutral-900 block leading-tight">{quizCount}</span>
             <span className="text-xs text-neutral-500 block mt-0.5">Quiz Questions</span>
           </div>
+        </div>
+
+        {/* Current device + recent sessions */}
+        <div className="mb-5 space-y-2">
+          <p className="text-xs font-bold text-neutral-700 uppercase tracking-wider">This Device</p>
+          <div className="flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3.5 py-2.5">
+            <Laptop className="w-4 h-4 text-neutral-500 shrink-0" />
+            <span className="text-xs font-medium text-neutral-800 flex-1">{deviceName}</span>
+            <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">Active</span>
+          </div>
+          {sessions.filter(s => !s.is_current && !s.revoked).length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[11px] text-neutral-500 font-medium">Other recent sessions</p>
+              {sessions.filter(s => !s.is_current && !s.revoked).slice(0, 3).map(s => (
+                <div key={s.id} className="flex items-center gap-2 bg-neutral-50 border border-neutral-200 rounded-xl px-3.5 py-2">
+                  <Laptop className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                  <span className="text-xs text-neutral-600 flex-1">{s.device_name || 'Unknown device'}</span>
+                  <span className="text-[10px] text-neutral-400">{s.created_at ? new Date(s.created_at).toLocaleDateString() : ''}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {currentUser.latitude != null && (
+            <div className="flex items-center gap-2 text-xs text-neutral-500 mt-1">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{currentUser.latitude.toFixed(4)}°, {currentUser.longitude?.toFixed(4)}°</span>
+            </div>
+          )}
         </div>
 
         {/* Form */}

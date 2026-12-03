@@ -1,7 +1,9 @@
 import type { VideoNotes, GenerateNotesRequest } from '../types/notes';
 import { SAMPLE_NOTES } from '../data/sampleNotes';
+import { getToken } from './auth';
 
-export const BACKEND_API_URL = 'http://localhost:8000/api/generate-notes';
+const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8001';
+export const BACKEND_API_URL = `${API_BASE}/api/generate-notes`;
 
 export interface ApiError {
   isNetworkError: boolean;
@@ -21,9 +23,13 @@ export async function generateNotesFromApi(
   const effectiveSignal = signal ?? controller.signal;
 
   try {
+    const token = getToken();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     const response = await fetch(BACKEND_API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
       signal: effectiveSignal,
     });
@@ -74,4 +80,40 @@ export async function generateMockNotes(
     glossary: [],
     revision_questions: [],
   };
+}
+
+export interface ServerNoteItem {
+  note_id: number;
+  video_id: string;
+  title: string;
+  duration_seconds?: number;
+  created_at?: string;
+}
+
+export async function fetchMyNotes(page = 1): Promise<ServerNoteItem[]> {
+  const token = getToken();
+  if (!token) return [];
+  try {
+    const res = await fetch(`${API_BASE}/users/me/notes?page=${page}&limit=50`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteServerNote(noteId: number): Promise<boolean> {
+  const token = getToken();
+  if (!token) return false;
+  try {
+    const res = await fetch(`${API_BASE}/users/me/notes/${noteId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.ok || res.status === 204;
+  } catch {
+    return false;
+  }
 }
