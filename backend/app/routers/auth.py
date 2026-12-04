@@ -14,7 +14,7 @@ from ..database import get_db
 from .. import schemas, models, utils, oauth2
 from ..config import settings
 from ..services.recaptcha import verify_recaptcha, recaptcha_enabled
-from ..services.email import send_new_device_alert
+from ..services.email_bg import send_new_device_alert
 from ..services.geocode import reverse_geocode
 
 router = APIRouter(tags=["authentication"])

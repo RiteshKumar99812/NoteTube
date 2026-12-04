@@ -15,7 +15,7 @@ from slowapi.util import get_remote_address
 from .. import models, schemas, utils, oauth2
 from ..database import get_db
 from ..config import settings
-from ..services.email import send_otp_email
+from ..services.email_bg import send_otp_email
 
 router = APIRouter(prefix="/users", tags=["Users"])
 limiter = Limiter(key_func=get_remote_address)
