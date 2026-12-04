@@ -7,12 +7,12 @@ from email.mime.text import MIMEText
 from ..config import settings
 
 def _send(to_email: str, subject: str, plain: str, html: str) -> bool:
-    """Core send helper. Returns True if sent via SMTP, False if dev fallback."""
     if not settings.SMTP_USERNAME or not settings.SMTP_PASSWORD.strip():
         print(f"[DEV] Email to {to_email} | {subject}")
         print(plain)
         return False
 
+    print(f"[EMAIL] Attempting to send to {to_email}")
     sender = settings.SMTP_USERNAME
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
@@ -21,14 +21,19 @@ def _send(to_email: str, subject: str, plain: str, html: str) -> bool:
     msg.attach(MIMEText(plain, "plain"))
     msg.attach(MIMEText(html, "html"))
 
-    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        server.login(sender, settings.SMTP_PASSWORD.strip())
-        server.sendmail(sender, to_email, msg.as_string())
-
-    return True
+    try:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(sender, settings.SMTP_PASSWORD.strip())
+            server.sendmail(sender, to_email, msg.as_string())
+        print(f"[EMAIL] Sent successfully to {to_email}")
+        return True
+    except Exception as e:
+        print(f"[EMAIL] FAILED to send to {to_email}: {e}")
+        print(f"[EMAIL] OTP fallback for {to_email}: {plain[:100]}")
+        return False
 
 def send_otp_email(to_email: str, otp: str) -> bool:
     plain = f"""Your NoteTube verification code is: {otp}
