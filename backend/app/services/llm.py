@@ -187,7 +187,7 @@ def map_chunks(chunks: list[str]) -> list[dict]:
             print(f"[LLM] Processing chunk {i+1}/{len(chunks)}")
             results.append(_map_chunk(chunk, i))
             if i < len(chunks) - 1:
-                time.sleep(3)
+                time.sleep(10)
         return results
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(_map_chunk, chunk, i): i for i, chunk in enumerate(chunks)}
