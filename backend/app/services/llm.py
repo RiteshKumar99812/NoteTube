@@ -18,9 +18,9 @@ client = Groq(api_key=settings.GROQ_API_KEY)
                       
                                                                              
 
-CHARS_PER_CHUNK = 24_000                                        
-CHUNK_OVERLAP   = 2_000                                                   
-MAX_WORKERS     = 4                            
+CHARS_PER_CHUNK = 32_000
+CHUNK_OVERLAP   = 2_000
+MAX_WORKERS     = 2
 
                                                                              
          
@@ -146,33 +146,49 @@ def chunk_transcript(transcript: str) -> list[str]:
                                          
                                                                              
 
+import time
+
 def _map_chunk(chunk: str, index: int) -> dict:
-    """Process one transcript chunk. Returns raw dict."""
-    try:
-        response = client.chat.completions.create(
-            model=settings.GROQ_MAP_MODEL,
-            messages=[
-                {"role": "system", "content": MAP_SYSTEM},
-                {"role": "user",   "content": MAP_USER.format(chunk=chunk)},
-            ],
-            temperature=0.2,
-            max_tokens=2048,
-            response_format={"type": "json_object"},
-        )
-        text = response.choices[0].message.content or ""
-        return json.loads(text)
-    except Exception as e:
-                                                     
-        return {
-            "segment_title": f"Segment {index + 1}",
-            "summary": f"[Processing error for segment {index + 1}: {e}]",
-            "key_concepts": [],
-            "glossary": [],
-            "quiz_questions": [],
-        }
+    for attempt in range(3):
+        try:
+            response = client.chat.completions.create(
+                model=settings.GROQ_MAP_MODEL,
+                messages=[
+                    {"role": "system", "content": MAP_SYSTEM},
+                    {"role": "user",   "content": MAP_USER.format(chunk=chunk)},
+                ],
+                temperature=0.2,
+                max_tokens=2048,
+                response_format={"type": "json_object"},
+            )
+            text = response.choices[0].message.content or ""
+            return json.loads(text)
+        except Exception as e:
+            msg = str(e).lower()
+            if "rate_limit" in msg or "429" in msg or "tpm" in msg:
+                wait = 20 * (attempt + 1)
+                print(f"[LLM] Rate limited on chunk {index}, waiting {wait}s...")
+                time.sleep(wait)
+                continue
+            print(f"[LLM] Chunk {index} failed: {e}")
+            break
+    return {
+        "segment_title": f"Segment {index + 1}",
+        "summary": "",
+        "key_concepts": [],
+        "glossary": [],
+        "quiz_questions": [],
+    }
 
 def map_chunks(chunks: list[str]) -> list[dict]:
-    """Process all chunks in parallel."""
+    if len(chunks) > 6:
+        results = []
+        for i, chunk in enumerate(chunks):
+            print(f"[LLM] Processing chunk {i+1}/{len(chunks)}")
+            results.append(_map_chunk(chunk, i))
+            if i < len(chunks) - 1:
+                time.sleep(3)
+        return results
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         futures = {pool.submit(_map_chunk, chunk, i): i for i, chunk in enumerate(chunks)}
         results = [None] * len(chunks)
