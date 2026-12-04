@@ -87,3 +87,4 @@ websockets==17.4
 wrapt==2.5.2
 youtube-transcript-api==1.2.5
 bcrypt==4.2.1
+resend==2.56.3

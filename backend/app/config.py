@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     SMTP_FROM: str = "NoteTube <no-reply@notetube.app>"
     OTP_EXPIRE_MINUTES: int = 10
     OTP_RESEND_SECONDS: int = 60
+    RESEND_API_KEY: str = ""
 
                                                                        
                                                                    
