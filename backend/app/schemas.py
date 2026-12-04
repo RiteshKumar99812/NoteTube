@@ -24,6 +24,7 @@ class GenerateNotesRequest(BaseModel):
     video_id: str
     start_seconds: int | None = None
     end_seconds: int | None = None
+    custom_instruction: str | None = None
 
 class ConceptSection(BaseModel):
     heading: str

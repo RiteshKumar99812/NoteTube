@@ -72,6 +72,8 @@ export function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isZenMode, setIsZenMode] = useState<boolean>(false);
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+  const [pendingInstruction, setPendingInstruction] = useState<string>('');
+  const [activeInstruction, setActiveInstruction] = useState<string>('');
   const [activeStartSeconds, setActiveStartSeconds] = useState<number | null>(null);
   const [activeEndSeconds, setActiveEndSeconds] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<'workspace' | 'library' | 'quiz' | 'timestamps'>('workspace');
@@ -115,6 +117,9 @@ export function App() {
     setActiveVideoId(videoId);
     setActiveStartSeconds(startSeconds ?? null);
     setActiveEndSeconds(endSeconds ?? null);
+    const instruction = pendingInstruction;
+    setPendingInstruction('');
+    setActiveInstruction(instruction);
 
     
     if (forceMock || platform !== 'youtube') {
@@ -562,6 +567,7 @@ export function App() {
                   videoId={activeVideoId}
                   startSeconds={activeStartSeconds ?? undefined}
                   endSeconds={activeEndSeconds ?? undefined}
+                  customInstruction={activeInstruction || undefined}
                   onDone={(notes) => {
                     commitSuccessfulNotes(activeVideoId, notes, activePlatform, synthesisStyle);
                   }}
@@ -836,10 +842,14 @@ export function App() {
       <ChatPanel
         isOpen={isChatOpen}
         onClose={() => setIsChatOpen(false)}
-        videoId={activeVideoId}
+        videoId={activeVideoId || detectedVideoId}
         notes={activeNotes}
+        isGenerating={isLoading}
         onNotesRestyled={(newNotes) => {
           setActiveNotes(newNotes);
+        }}
+        onInstructionSet={(instruction) => {
+          setPendingInstruction(instruction);
         }}
       />
 

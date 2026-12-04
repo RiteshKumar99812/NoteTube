@@ -35,6 +35,7 @@ export function useNoteGeneration(
   videoId: string | null,
   startSeconds: number | undefined,
   endSeconds: number | undefined,
+  customInstruction: string | undefined,
   onDone: (notes: VideoNotes) => void,
   onError: (msg: string) => void
 ) {
@@ -62,6 +63,7 @@ export function useNoteGeneration(
         video_id: videoId,
         ...(startSeconds != null ? { start_seconds: startSeconds } : {}),
         ...(endSeconds   != null ? { end_seconds:   endSeconds   } : {}),
+        ...(customInstruction   ? { custom_instruction: customInstruction } : {}),
       }),
     }).then(async (res) => {
       if (!res.ok || !res.body) {
@@ -107,7 +109,7 @@ export function useNoteGeneration(
     });
 
     return () => { cancelled = true; };
-  }, [videoId, startSeconds, endSeconds]);
+  }, [videoId, startSeconds, endSeconds, customInstruction]);
 
   return { events, percent, currentMessage };
 }
@@ -120,12 +122,13 @@ interface LoadingSkeletonProps {
   videoId: string;
   startSeconds?: number;
   endSeconds?: number;
+  customInstruction?: string;
   onDone: (notes: VideoNotes) => void;
   onError: (msg: string) => void;
 }
 
-export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, startSeconds, endSeconds, onDone, onError }) => {
-  const { events, percent, currentMessage } = useNoteGeneration(videoId, startSeconds, endSeconds, onDone, onError);
+export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ videoId, startSeconds, endSeconds, customInstruction, onDone, onError }) => {
+  const { events, percent, currentMessage } = useNoteGeneration(videoId, startSeconds, endSeconds, customInstruction, onDone, onError);
 
   
   const completedStages = [...new Set(events.map(e => e.stage))];

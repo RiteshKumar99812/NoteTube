@@ -185,14 +185,15 @@ def map_chunks(chunks: list[str]) -> list[dict]:
                                                      
                                                                              
 
-def reduce_notes(segment_summaries: list[dict]) -> VideoNotes:
+def reduce_notes(segment_summaries: list[dict], custom_instruction: str | None = None) -> VideoNotes:
     summaries_text = json.dumps(segment_summaries, indent=2)
+    system = REDUCE_SYSTEM + (f"\n\nAdditional style instruction from user: {custom_instruction}" if custom_instruction else "")
 
     try:
         response = client.chat.completions.create(
             model=settings.GROQ_REDUCE_MODEL,
             messages=[
-                {"role": "system", "content": REDUCE_SYSTEM},
+                {"role": "system", "content": system},
                 {"role": "user",   "content": REDUCE_USER.format(summaries=summaries_text)},
             ],
             temperature=0.3,
@@ -213,18 +214,16 @@ def reduce_notes(segment_summaries: list[dict]) -> VideoNotes:
                     
                                                                              
 
-def generate_notes(transcript: str) -> VideoNotes:
+def generate_notes(transcript: str, custom_instruction: str | None = None) -> VideoNotes:
     chunks = chunk_transcript(transcript)
     if len(chunks) == 1:
-                                                   
-        return _generate_single(transcript)
-                             
+        return _generate_single(transcript, custom_instruction)
     segment_summaries = map_chunks(chunks)
-    return reduce_notes(segment_summaries)
+    return reduce_notes(segment_summaries, custom_instruction)
 
-def _generate_single(transcript: str) -> VideoNotes:
-    """Fast path for short videos — one direct LLM call."""
-    SYSTEM = """You are an expert academic note-taker. Convert this lecture transcript into structured study notes.
+
+def _generate_single(transcript: str, custom_instruction: str | None = None) -> VideoNotes:
+    base_system = """You are an expert academic note-taker. Convert this lecture transcript into structured study notes.
 Respond with ONLY valid JSON — no markdown, no code fences:
 {
   "title": "string",
@@ -234,6 +233,7 @@ Respond with ONLY valid JSON — no markdown, no code fences:
   "revision_questions": [{"question": "string", "answer": "string"}]
 }
 Rules: 4-8 key_concepts, 5-8 glossary terms, 5-7 questions. Timestamps copied exactly from transcript."""
+    SYSTEM = base_system + (f"\n\nAdditional style instruction from user: {custom_instruction}" if custom_instruction else "")
 
     try:
         response = client.chat.completions.create(

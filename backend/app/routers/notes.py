@@ -112,7 +112,7 @@ def generate_notes(
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
     try:
-        notes = make_notes(transcript)
+        notes = make_notes(transcript, req.custom_instruction)
     except LLMError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -224,14 +224,14 @@ def generate_notes_stream(
            
             yield _sse("progress", {"stage": "reduce", "message": "Merging all segments into final notes", "percent": 75})
             try:
-                notes = reduce_notes(segment_summaries)
+                notes = reduce_notes(segment_summaries, req.custom_instruction)
             except LLMError as e:
                 yield _sse("error", {"message": e.message})
                 return
         else:
             yield _sse("progress", {"stage": "generate", "message": "Generating study notes", "percent": 40})
             try:
-                notes = _generate_single(transcript)
+                notes = _generate_single(transcript, req.custom_instruction)
             except LLMError as e:
                 yield _sse("error", {"message": e.message})
                 return
