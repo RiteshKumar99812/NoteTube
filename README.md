@@ -4,7 +4,7 @@ I watch a lot of lectures on YouTube and I'm really bad at taking notes while wa
 
 You paste a YouTube link and it gives you study notes: a short summary, the main concepts (each with a timestamp that opens the video at that exact second), a small glossary, and some questions to test yourself with. You can also chat with the lecture and ask it things.
 
-![screenshot](image.png)
+
 
 ## What it does
 
